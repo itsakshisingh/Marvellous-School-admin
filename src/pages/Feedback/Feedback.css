@@ -1,0 +1,59 @@
+.feedback-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.feedback-stats-grid {
+  @apply grid grid-cols-1 sm:grid-cols-3 gap-6;
+}
+
+.feedback-list {
+  @apply space-y-4;
+}
+
+.feedback-item {
+  @apply p-4 rounded-lg border border-gray-200 hover:border-purple-200 transition-colors;
+}
+
+.feedback-header {
+  @apply flex items-start justify-between mb-3;
+}
+
+.user-info {
+  @apply flex items-center gap-3;
+}
+
+.user-avatar {
+  @apply w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-semibold;
+}
+
+.user-name {
+  @apply font-medium text-gray-900;
+}
+
+.feedback-date {
+  @apply text-xs text-gray-500;
+}
+
+.feedback-rating {
+  @apply flex gap-0.5;
+}
+
+.feedback-text {
+  @apply text-sm text-gray-700 mb-3;
+}
+
+.feedback-tags {
+  @apply flex gap-2 flex-wrap;
+}

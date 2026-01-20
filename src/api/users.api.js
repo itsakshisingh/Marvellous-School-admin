@@ -1,0 +1,147 @@
+import api from '@/lib/api';
+
+// Users API calls
+export const usersAPI = {
+  // Get all users list
+  listUsers: async () => {
+    try {
+      const response = await api.get('/users/list');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      throw error;
+    }
+  },
+
+  // Get user details by ID
+  getUserDetails: async (userId) => {
+    try {
+      const response = await api.get(`/users/details/${userId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching user details:', error);
+      throw error;
+    }
+  },
+
+  // Create new admin
+  createAdmin: async (userData) => {
+    try {
+      const response = await api.post('/users/create-admin', userData);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating admin:', error);
+      throw error;
+    }
+  },
+
+  // Create new teacher
+  createTeacher: async (userData) => {
+    try {
+      const response = await api.post('/users/create-teacher', userData);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating teacher:', error);
+      throw error;
+    }
+  },
+
+  // Create new student (using auth/student-register endpoint with FormData)
+  createStudent: async (userData) => {
+    try {
+      // Create FormData for multipart/form-data (photo upload)
+      const formData = new FormData();
+      
+      // Append all fields, excluding empty strings for optional fields
+      Object.keys(userData).forEach(key => {
+        const value = userData[key];
+        // Skip null, undefined, and empty strings
+        if (value !== null && value !== undefined && value !== '') {
+          formData.append(key, value);
+        }
+      });
+      
+      const response = await api.post('/auth/student-register', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error creating student:', error);
+      throw error;
+    }
+  },
+
+  // Update user
+  updateUser: async (userId, userData) => {
+    try {
+      const response = await api.put(`/users/update/${userId}`, userData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating user:', error);
+      throw error;
+    }
+  },
+
+  // Update user status (active/inactive)
+  updateUserStatus: async (userId, status) => {
+    try {
+      const response = await api.put(`/users/status/${userId}`, { isActive: status });
+      return response.data;
+    } catch (error) {
+      console.error('Error updating user status:', error);
+      throw error;
+    }
+  },
+
+  // Delete user
+  deleteUser: async (userId) => {
+    try {
+      const response = await api.delete(`/users/delete/${userId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      throw error;
+    }
+  },
+
+  // Change user role
+  changeUserRole: async (userId, newRole) => {
+    try {
+      const response = await api.put(`/users/change-role/${userId}`, { role: newRole });
+      return response.data;
+    } catch (error) {
+      console.error('Error changing user role:', error);
+      throw error;
+    }
+  },
+
+  // Search users
+  searchUsers: async (query) => {
+    try {
+      const response = await api.get('/users/search', { params: { q: query } });
+      return response.data;
+    } catch (error) {
+      console.error('Error searching users:', error);
+      throw error;
+    }
+  },
+
+  // Update my profile
+  updateMyProfile: async (formData) => {
+    try {
+      const response = await api.put('/users/profile', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      throw error;
+    }
+  },
+};
+
+export default usersAPI;

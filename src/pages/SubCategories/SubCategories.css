@@ -1,0 +1,63 @@
+.subcategories-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.btn-primary {
+  @apply bg-purple-600 hover:bg-purple-700 text-white;
+}
+
+.categories-section {
+  @apply space-y-6;
+}
+
+.category-section {
+  @apply hover:shadow-lg transition-shadow duration-200;
+}
+
+.subcategories-grid {
+  @apply space-y-4;
+}
+
+.subcategory-card-container {
+  @apply space-y-2;
+}
+
+.subcategory-card {
+  @apply p-4 rounded-lg border border-gray-200 hover:border-purple-200 transition-colors flex items-center justify-between;
+}
+
+.subcategory-info {
+  @apply flex-1;
+}
+
+.subcategory-name {
+  @apply font-semibold text-gray-900 mb-1;
+}
+
+.subcategory-desc {
+  @apply text-xs text-gray-500;
+}
+
+.subcategory-actions {
+  @apply flex items-center gap-1;
+}
+
+.subjects-list {
+  @apply ml-8 pl-4 border-l-2 border-gray-200 space-y-2 mt-2;
+}
+
+.subject-item {
+  @apply flex items-center justify-between p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors;
+}

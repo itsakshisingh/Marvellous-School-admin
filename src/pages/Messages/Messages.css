@@ -1,0 +1,133 @@
+.messages-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.btn-primary {
+  @apply bg-purple-600 hover:bg-purple-700 text-white;
+}
+
+.messages-container {
+  @apply grid grid-cols-1 lg:grid-cols-3 gap-6;
+}
+
+.messages-sidebar {
+  @apply lg:col-span-1;
+}
+
+.message-content {
+  @apply lg:col-span-2;
+}
+
+.search-box {
+  @apply relative;
+}
+
+.search-icon {
+  @apply absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400;
+}
+
+.search-input {
+  @apply pl-10 w-full;
+}
+
+.message-list {
+  @apply space-y-2;
+}
+
+.message-item {
+  @apply flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors relative;
+}
+
+.message-avatar {
+  @apply w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white flex-shrink-0;
+}
+
+.message-preview {
+  @apply flex-1 min-w-0;
+}
+
+.message-header {
+  @apply flex items-center justify-between mb-1;
+}
+
+.sender-name {
+  @apply font-medium text-gray-900 text-sm;
+}
+
+.message-time {
+  @apply text-xs text-gray-500;
+}
+
+.message-subject {
+  @apply text-sm font-medium text-gray-700 truncate mb-1;
+}
+
+.message-excerpt {
+  @apply text-xs text-gray-500 truncate;
+}
+
+.unread-badge {
+  @apply bg-purple-100 text-purple-700 text-xs;
+}
+
+.sender-avatar {
+  @apply w-12 h-12 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-semibold;
+}
+
+.sender-name-large {
+  @apply font-semibold text-gray-900;
+}
+
+.sender-email {
+  @apply text-sm text-gray-500;
+}
+
+.message-body {
+  @apply space-y-4;
+}
+
+.message-subject-large {
+  @apply text-xl font-semibold text-gray-900;
+}
+
+.message-date {
+  @apply text-sm text-gray-500;
+}
+
+.message-text {
+  @apply space-y-3 text-gray-700 border-t border-b border-gray-200 py-4 my-4;
+}
+
+.reply-section {
+  @apply mt-6;
+}
+
+.reply-title {
+  @apply font-semibold text-gray-900 mb-3;
+}
+
+.reply-textarea {
+  @apply w-full rounded-lg border border-gray-300 p-3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none;
+}
+
+.reply-actions {
+  @apply mt-3 flex justify-end;
+}
+
+@media (max-width: 1024px) {
+  .messages-container {
+    @apply grid-cols-1;
+  }
+}

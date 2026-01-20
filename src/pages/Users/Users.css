@@ -1,0 +1,147 @@
+.users-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.btn-primary {
+  @apply bg-purple-600 hover:bg-purple-700 text-white;
+}
+
+.search-box {
+  @apply relative flex-1 max-w-md;
+}
+
+.search-icon {
+  @apply absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400;
+}
+
+.search-input {
+  @apply pl-10 w-full;
+}
+
+.filter-buttons {
+  @apply flex gap-2 flex-wrap;
+}
+
+.table-container {
+  @apply overflow-x-auto;
+}
+
+.data-table {
+  @apply w-full;
+}
+
+.data-table thead tr {
+  @apply border-b border-gray-200;
+}
+
+.data-table th {
+  @apply px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider;
+}
+
+.data-table td {
+  @apply px-4 py-4 text-sm text-gray-700 border-b border-gray-100;
+}
+
+.data-table tbody tr {
+  @apply hover:bg-gray-50 transition-colors;
+}
+
+.user-info {
+  @apply flex items-center gap-3;
+}
+
+.user-avatar {
+  @apply w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-semibold text-sm;
+}
+
+.user-name {
+  @apply font-medium text-gray-900;
+}
+
+.user-meta {
+  @apply text-xs text-gray-500;
+}
+
+.action-buttons {
+  @apply flex items-center gap-1;
+}
+
+@media (max-width: 768px) {
+  .data-table {
+    @apply text-xs;
+  }
+  
+  .data-table th,
+  .data-table td {
+    @apply px-2 py-2;
+  }
+}
+
+/* Modal Styles */
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4;
+}
+
+.modal-content {
+  @apply bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto;
+}
+
+.modal-header {
+  @apply flex items-center justify-between p-6 border-b border-gray-200;
+}
+
+.modal-title {
+  @apply text-xl font-semibold text-gray-900;
+}
+
+.modal-close {
+  @apply text-gray-400 hover:text-gray-600 transition-colors;
+}
+
+.modal-body {
+  @apply p-6 space-y-4;
+}
+
+.modal-footer {
+  @apply flex items-center justify-end gap-3 p-6 border-t border-gray-200;
+}
+
+.form-group {
+  @apply space-y-2;
+}
+
+.form-label {
+  @apply block text-sm font-medium text-gray-700;
+}
+
+.form-select {
+  @apply w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500;
+}
+
+.view-user-details {
+  @apply space-y-4;
+}
+
+.detail-item {
+  @apply flex items-center justify-between py-2 border-b border-gray-100;
+}
+
+.detail-label {
+  @apply text-sm font-medium text-gray-600;
+}
+
+.detail-value {
+  @apply text-sm text-gray-900;
+}

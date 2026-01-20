@@ -1,0 +1,148 @@
+.exam-types-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.btn-primary {
+  @apply bg-purple-600 hover:bg-purple-700 text-white;
+}
+
+/* Search Section */
+.search-section {
+  @apply flex justify-start;
+}
+
+.search-box {
+  @apply flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-200 w-full sm:w-96;
+}
+
+.search-input {
+  @apply flex-1 outline-none text-sm;
+}
+
+/* Exam Types Grid */
+.exam-types-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4;
+}
+
+.exam-type-card {
+  @apply relative p-6 hover:shadow-lg transition-all duration-200;
+}
+
+.exam-type-header {
+  @apply flex justify-between items-start mb-4;
+}
+
+.exam-type-icon {
+  @apply w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-white flex items-center justify-center;
+}
+
+.exam-type-status {
+  @apply px-2 py-1 text-xs font-medium rounded-full;
+}
+
+.exam-type-status.active {
+  @apply bg-green-100 text-green-700;
+}
+
+.exam-type-status.inactive {
+  @apply bg-gray-100 text-gray-700;
+}
+
+.exam-type-name {
+  @apply text-lg font-semibold text-gray-900 mb-2;
+}
+
+.exam-type-description {
+  @apply text-sm text-gray-600 mb-4 line-clamp-2;
+}
+
+.exam-type-actions {
+  @apply flex gap-2 justify-end;
+}
+
+.action-btn {
+  @apply p-2 hover:bg-gray-100 rounded-lg transition-colors;
+}
+
+/* Empty State */
+.empty-state {
+  @apply col-span-full flex flex-col items-center justify-center py-12 text-center;
+}
+
+.loading-state {
+  @apply flex items-center justify-center py-12 text-gray-500;
+}
+
+/* Modal Styles */
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4;
+}
+
+.modal-content {
+  @apply bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto;
+}
+
+.modal-header {
+  @apply flex justify-between items-center p-6 border-b border-gray-200;
+}
+
+.modal-title {
+  @apply text-xl font-semibold text-gray-900;
+}
+
+.modal-close {
+  @apply text-2xl text-gray-400 hover:text-gray-600 transition-colors;
+}
+
+.modal-form {
+  @apply p-6 space-y-4;
+}
+
+.form-group {
+  @apply space-y-2;
+}
+
+.form-label {
+  @apply block text-sm font-medium text-gray-700;
+}
+
+.form-input,
+.form-textarea {
+  @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none;
+}
+
+.form-textarea {
+  @apply resize-none;
+}
+
+.checkbox-label {
+  @apply flex items-center gap-2 cursor-pointer;
+}
+
+.form-checkbox {
+  @apply w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500;
+}
+
+.modal-footer {
+  @apply flex justify-end gap-3 pt-4 border-t border-gray-200;
+}
+
+.btn-cancel {
+  @apply border border-gray-300 hover:bg-gray-50;
+}
+
+.btn-submit {
+  @apply bg-purple-600 hover:bg-purple-700 text-white;
+}
