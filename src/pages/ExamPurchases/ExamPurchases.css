@@ -1,0 +1,92 @@
+.exam-purchases-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.page-actions {
+  @apply flex gap-2;
+}
+
+.purchase-stats-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6;
+}
+
+.table-container {
+  @apply overflow-x-auto;
+}
+
+.data-table {
+  @apply w-full border-collapse;
+}
+
+.data-table th {
+  @apply bg-gray-50 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b;
+}
+
+.data-table td {
+  @apply px-4 py-4 border-b border-gray-200;
+}
+
+.data-table tr:hover {
+  @apply bg-gray-50;
+}
+
+.user-info {
+  @apply flex items-center gap-3;
+}
+
+.user-avatar {
+  @apply w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-semibold;
+}
+
+.action-buttons {
+  @apply flex gap-1;
+}
+
+.action-buttons button {
+  @apply text-gray-400 hover:text-gray-600;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .purchase-stats-grid {
+    @apply grid-cols-1;
+  }
+  
+  .table-container {
+    @apply text-sm;
+  }
+  
+  .data-table th,
+  .data-table td {
+    @apply px-2 py-2;
+  }
+}
+
+/* Status badges */
+.status-completed {
+  @apply bg-green-100 text-green-700;
+}
+
+.status-pending {
+  @apply bg-yellow-100 text-yellow-700;
+}
+
+.status-failed {
+  @apply bg-red-100 text-red-700;
+}
+
+.status-cancelled {
+  @apply bg-gray-100 text-gray-700;
+}

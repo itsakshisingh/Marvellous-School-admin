@@ -24,24 +24,24 @@ export default function Login() {
 
     try {
       const data = await authAPI.login(formData);
-      
+
       console.log('Login response:', data); // Debug log
-      
+
       // Backend returns accessToken and refreshToken
       // Need to decode token to get user info or call profile API
       if (!data || (!data.token && !data.accessToken)) {
         setError('Invalid response from server. Please try again.');
         return;
       }
-      
+
       // Store token (handle both formats)
       const token = data.token || data.accessToken;
       localStorage.setItem('token', token);
-      
+
       // If user object exists, store it
       if (data.user) {
         localStorage.setItem('user', JSON.stringify(data.user));
-        
+
         // Check role
         const userRole = data.user?.role;
         if (userRole === 'super_admin' || userRole === 'admin') {

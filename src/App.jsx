@@ -11,7 +11,7 @@ import Subjects from './pages/Subjects/Subjects';
 import ExamTypes from './pages/ExamTypes/ExamTypes';
 import Questions from './pages/Questions/Questions';
 import Exams from './pages/Exams/Exams';
-import ExamRules from './pages/ExamRules/ExamRules';
+// import ExamRules from './pages/ExamRules/ExamRules';
 import ExamAttempts from './pages/ExamAttempts/ExamAttempts';
 import Results from './pages/Results/Results';
 import AnswerKeys from './pages/AnswerKeys/AnswerKeys';
@@ -28,11 +28,12 @@ import Bookmarks from './pages/Bookmarks/Bookmarks';
 import Proctor from './pages/Proctor/Proctor';
 import Analytics from './pages/Analytics/Analytics';
 import ExamLevels from './pages/ExamLevels/ExamLevels';
-import QuestionPapers from './pages/QuestionPapers/QuestionPapers';
+// import QuestionPapers from './pages/QuestionPapers/QuestionPapers';
 import ExamEvents from './pages/ExamEvents/ExamEvents';
 import StudentPreferences from './pages/StudentPreferences/StudentPreferences';
 import ProfileEditRequests from './pages/ProfileEditRequests/ProfileEditRequests';
 import CalculatorSettings from './pages/CalculatorSettings/CalculatorSettings';
+import ExamPurchases from './pages/ExamPurchases/ExamPurchases';
 
 function App() {
   return (
@@ -62,12 +63,13 @@ function App() {
           <Route path="subjects" element={<Subjects />} />
           <Route path="exam-types" element={<ExamTypes />} />
           <Route path="questions" element={<Questions />} />
-          <Route path="question-papers" element={<QuestionPapers />} />
+          {/* <Route path="question-papers" element={<QuestionPapers />} /> */}
           <Route path="exams" element={<Exams />} />
-          <Route path="exam-rules" element={<ExamRules />} />
+          {/* <Route path="exam-rules" element={<ExamRules />} /> */}
           <Route path="exam-levels" element={<ExamLevels />} />
           <Route path="exam-attempts" element={<ExamAttempts />} />
           <Route path="exam-events" element={<ExamEvents />} />
+          <Route path="exam-purchases" element={<ExamPurchases />} />
           <Route path="results" element={<Results />} />
           <Route path="answer-keys" element={<AnswerKeys />} />
           <Route path="rewards" element={<Rewards />} />

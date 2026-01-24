@@ -18,6 +18,18 @@
   @apply bg-purple-600 hover:bg-purple-700 text-white;
 }
 
+.stats-grid {
+  @apply grid grid-cols-1 md:grid-cols-3 gap-4 mb-6;
+}
+
+.stat-value {
+  @apply text-2xl font-bold text-gray-900 mb-1;
+}
+
+.stat-label {
+  @apply text-sm text-gray-500;
+}
+
 .table-container {
   @apply overflow-x-auto;
 }
@@ -46,8 +58,71 @@
   @apply flex items-center gap-2;
 }
 
-.upload-section {
-  @apply mt-6;
+.loading {
+  @apply flex items-center justify-center h-64 text-gray-500;
+}
+
+/* Modal Styles */
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4;
+}
+
+.modal-content {
+  @apply bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto;
+}
+
+.modal-header {
+  @apply flex justify-between items-center p-6 border-b;
+}
+
+.modal-header h2 {
+  @apply text-lg font-semibold;
+}
+
+.modal-body {
+  @apply p-6 space-y-4;
+}
+
+.modal-footer {
+  @apply flex justify-end gap-2 p-6 border-t;
+}
+
+.form-group {
+  @apply space-y-2;
+}
+
+.form-group label {
+  @apply block text-sm font-medium text-gray-700;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500;
+}
+
+.radio-group {
+  @apply space-y-2;
+}
+
+.radio-option {
+  @apply flex items-center gap-2 cursor-pointer;
+}
+
+.radio-option input[type="radio"] {
+  @apply w-auto;
+}
+
+.json-answers {
+  @apply space-y-4;
+}
+
+.answer-pair {
+  @apply p-4 border border-gray-200 rounded-lg;
+}
+
+.answer-pair input {
+  @apply w-full;
 }
 
 .upload-area {

@@ -1,0 +1,128 @@
+.link-student-modal {
+  width: 90%;
+  max-width: 700px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-section {
+  margin-bottom: 1.5rem;
+}
+
+.search-box {
+  position: relative;
+  width: 100%;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+}
+
+.search-box input {
+  padding-left: 40px;
+  width: 100%;
+}
+
+.students-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 300px;
+  max-height: 500px;
+}
+
+.students-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.student-card {
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.student-card:hover:not(.disabled) {
+  border-color: #3b82f6;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+}
+
+.student-card.selected {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.student-card.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #f9fafb;
+}
+
+.student-info {
+  flex: 1;
+}
+
+.student-name {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.student-email {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+
+.student-phone {
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.student-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .link-student-modal {
+    width: 95%;
+    max-height: 95vh;
+  }
+
+  .students-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .students-list {
+    max-height: 400px;
+  }
+}
+
+@media (max-width: 480px) {
+  .student-card {
+    padding: 0.875rem;
+  }
+
+  .student-name {
+    font-size: 0.9375rem;
+  }
+
+  .student-email,
+  .student-phone {
+    font-size: 0.8125rem;
+  }
+}

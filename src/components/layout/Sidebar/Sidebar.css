@@ -1,5 +1,5 @@
 .sidebar {
-  @apply fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 flex flex-col z-40;
+  @apply fixed top-0 left-0 z-40 flex flex-col w-64 h-full bg-white border-r border-gray-200;
   @apply transition-transform duration-300 ease-in-out;
   @apply -translate-x-full lg:translate-x-0;
 }
@@ -9,7 +9,7 @@
 }
 
 .sidebar-overlay {
-  @apply fixed inset-0 bg-black/50 z-30;
+  @apply fixed inset-0 z-30 bg-black/50;
 }
 
 .sidebar-header {
@@ -21,35 +21,35 @@
 }
 
 .logo-icon {
-  @apply w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white;
+  @apply flex items-center justify-center w-10 h-10 text-white rounded-lg bg-gradient-to-br from-purple-500 to-purple-600;
 }
 
 .logo-text {
-  @apply text-xl font-bold text-gray-900;
+  @apply text-base font-bold text-gray-900;
 }
 
 .sidebar-nav {
-  @apply flex-1 overflow-y-auto py-4 px-3;
+  @apply flex-1 px-3 py-4 overflow-y-auto;
 }
 
 .sidebar-section {
-  @apply mb-6;
+  @apply mb-4;
 }
 
 .section-title {
-  @apply text-xs font-semibold text-gray-500 uppercase tracking-wider px-3 mb-2;
+  @apply relative text-[6px] font-medium text-purple-600 bg-purple-50 px-3 py-1.5 mx-3 mb-3 rounded-md border-l-2 border-purple-500 lowercase;
 }
 
 .section-items {
-  @apply space-y-1;
+  @apply space-y-0.5;
 }
 
 .sidebar-link {
-  @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors duration-200;
+  @apply flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200;
 }
 
 .sidebar-link.active {
-  @apply bg-purple-50 text-purple-600 font-medium;
+  @apply font-medium text-purple-600 bg-purple-50;
 }
 
 .sidebar-footer {

@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, Eye, X, Users } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, X, Users, Link as LinkIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { parentsAPI } from '@/api/parents.api';
+import LinkStudentModal from '@/components/modals/LinkStudentModal';
 import './Parents.css';
 
 export default function Parents() {
@@ -15,6 +16,8 @@ export default function Parents() {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [selectedParent, setSelectedParent] = useState(null);
+  const [showLinkModal, setShowLinkModal] = useState(false);
+  const [parentToLink, setParentToLink] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -96,6 +99,15 @@ export default function Parents() {
       console.error('Error deleting parent:', error);
       alert('Failed to delete parent');
     }
+  };
+
+  const handleLinkStudent = (parent) => {
+    setParentToLink(parent);
+    setShowLinkModal(true);
+  };
+
+  const handleLinkSuccess = () => {
+    fetchParents();
   };
 
   const handleSubmit = async (e) => {
@@ -209,6 +221,14 @@ export default function Parents() {
                       </td>
                       <td>
                         <div className="action-buttons">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleLinkStudent(parent)}
+                            title="Link Student"
+                          >
+                            <LinkIcon className="w-4 h-4 text-blue-500" />
+                          </Button>
                           <Button 
                             variant="ghost" 
                             size="sm"
@@ -367,6 +387,18 @@ export default function Parents() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Link Student Modal */}
+      {showLinkModal && parentToLink && (
+        <LinkStudentModal
+          parent={parentToLink}
+          onClose={() => {
+            setShowLinkModal(false);
+            setParentToLink(null);
+          }}
+          onSuccess={handleLinkSuccess}
+        />
       )}
     </div>
   );

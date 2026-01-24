@@ -31,13 +31,14 @@ import {
   UserCog,
   Edit,
   Calculator,
+  ShoppingCart,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './Sidebar.css';
 
 const menuItems = [
   {
-    title: 'MAIN',
+    title: 'main',
     items: [
       { icon: LayoutDashboard, label: 'Dashboard', path: '/admin/dashboard' },
       { icon: Bell, label: 'Notifications', path: '/admin/notifications' },
@@ -59,34 +60,35 @@ const menuItems = [
       { icon: FolderTree, label: 'Categories', path: '/admin/categories' },
       { icon: Layers, label: 'Sub-Categories', path: '/admin/subcategories' },
       { icon: BookOpen, label: 'Subjects', path: '/admin/subjects' },
-      { icon: UserPlus, label: 'Exam Types', path: '/admin/exam-types' },
+      // { icon: UserPlus, label: 'Exam Types', path: '/admin/exam-types' },
       { icon: FileText, label: 'Questions', path: '/admin/questions' },
-      { icon: FileStack, label: 'Question Papers', path: '/admin/question-papers' },
+      // { icon: FileStack, label: 'Question Papers', path: '/admin/question-papers' },
       { icon: ClipboardList, label: 'Exams', path: '/admin/exams' },
-      { icon: Shield, label: 'Exam Rules', path: '/admin/exam-rules' },
+      // { icon: Shield, label: 'Exam Rules', path: '/admin/exam-rules' },
       { icon: Layers, label: 'Exam Levels', path: '/admin/exam-levels' },
       { icon: Eye, label: 'Exam Attempts', path: '/admin/exam-attempts' },
-      { icon: Activity, label: 'Exam Events', path: '/admin/exam-events' },
-      { icon: CheckSquare, label: 'Results', path: '/admin/results' },
+      { icon: ShoppingCart, label: 'Exam Purchases', path: '/admin/exam-purchases' },
+      // { icon: Activity, label: 'Exam Events', path: '/admin/exam-events' },
+      // { icon: CheckSquare, label: 'Results', path: '/admin/results' },
       { icon: Key, label: 'Answer Keys', path: '/admin/answer-keys' },
     ],
   },
   {
     title: 'STUDENT FEATURES',
     items: [
-      { icon: Bookmark, label: 'Bookmarks', path: '/admin/bookmarks' },
+      // { icon: Bookmark, label: 'Bookmarks', path: '/admin/bookmarks' },
       { icon: Trophy, label: 'Rewards', path: '/admin/rewards' },
       { icon: Wallet, label: 'Wallet', path: '/admin/wallet' },
     ],
   },
-  {
-    title: 'MONITORING',
-    items: [
-      { icon: Monitor, label: 'Live Proctor', path: '/admin/proctor' },
-      { icon: TrendingUp, label: 'Analytics', path: '/admin/analytics' },
-      { icon: BarChart3, label: 'Reports', path: '/admin/reports' },
-    ],
-  },
+  // {
+  //   title: 'MONITORING',
+  //   items: [
+  //     { icon: Monitor, label: 'Live Proctor', path: '/admin/proctor' },
+  //     { icon: TrendingUp, label: 'Analytics', path: '/admin/analytics' },
+  //     { icon: BarChart3, label: 'Reports', path: '/admin/reports' },
+  //   ],
+  // },
   {
     title: 'COMMUNICATION',
     items: [
@@ -94,13 +96,13 @@ const menuItems = [
       { icon: MessageSquare, label: 'Feedback', path: '/admin/feedback' },
     ],
   },
-  {
-    title: 'SYSTEM',
-    items: [
-      { icon: Calculator, label: 'Calculator Settings', path: '/admin/calculator-settings' },
-      { icon: Settings, label: 'Settings', path: '/admin/settings' },
-    ],
-  },
+  // {
+  //   title: 'SYSTEM',
+  //   items: [
+  //     { icon: Calculator, label: 'Calculator Settings', path: '/admin/calculator-settings' },
+  //     { icon: Settings, label: 'Settings', path: '/admin/settings' },
+  //   ],
+  // },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {

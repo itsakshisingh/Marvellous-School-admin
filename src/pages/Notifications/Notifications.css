@@ -32,6 +32,69 @@
   flex-wrap: wrap;
 }
 
+.view-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  flex-wrap: wrap;
+}
+
+.view-tabs button {
+  font-weight: 500;
+}
+
+.notification-management {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.recipients-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.recipient-badge {
+  background: #e0f2fe;
+  color: #0277bd;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.recipient-badge.read {
+  background: #e8f5e8;
+  color: #2e7d32;
+}
+
+.management-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.bulk-actions {
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
+  border-radius: 6px;
+  padding: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.bulk-actions h4 {
+  margin: 0 0 0.5rem 0;
+  color: #856404;
+  font-size: 0.875rem;
+}
+
 .notifications-list {
   display: flex;
   flex-direction: column;
@@ -116,6 +179,13 @@
   color: #666;
   font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.notification-sender {
+  color: #6b7280 !important;
+  font-size: 0.75rem !important;
+  margin: 0.25rem 0 0 0 !important;
+  font-style: italic;
 }
 
 .notification-meta {
