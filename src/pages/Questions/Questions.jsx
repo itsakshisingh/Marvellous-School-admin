@@ -86,7 +86,7 @@ export default function Questions() {
       if (subCategoryFilter) filters.subCategory = subCategoryFilter;
       if (subjectFilter) filters.subject = subjectFilter;
       if (statusFilter) filters.status = statusFilter;
-      
+
       const filteredData = await questionAPI.filterQuestions(filters);
       setQuestions(filteredData);
     } catch (error) {
@@ -350,7 +350,7 @@ export default function Questions() {
             </div>
           </div>
         </CardHeader>
-        
+
         <CardContent>
           <div className="table-container">
             <table className="data-table">
@@ -418,7 +418,7 @@ export default function Questions() {
 
       {/* Add/Edit Modal - Simplified version */}
       {showModal && (
-        <div 
+        <div
           className="modal-overlay"
           onClick={(e) => {
             if (e.target === e.currentTarget) {

@@ -41,9 +41,9 @@ export default function Feedback() {
       console.log('Raw feedback API response:', data);
       console.log('Type of data:', typeof data);
       console.log('Is array:', Array.isArray(data));
-      
+
       setFeedbacks(data);
-      
+
       // Calculate stats
       if (data && data.length > 0) {
         const total = data.length;
@@ -51,13 +51,13 @@ export default function Feedback() {
         const averageRating = totalRating / total;
         const positiveCount = data.filter(f => f.rating >= 4).length;
         const positivePercentage = (positiveCount / total) * 100;
-        
+
         setStats({
           total,
           averageRating: averageRating.toFixed(1),
           positivePercentage: Math.round(positivePercentage)
         });
-        
+
         console.log('Calculated stats:', {
           total,
           averageRating: averageRating.toFixed(1),
@@ -88,12 +88,12 @@ export default function Feedback() {
 
   const handleSubmitFeedback = async (e) => {
     e.preventDefault();
-    
+
     if (!feedbackForm.message.trim()) {
       alert('Please enter your feedback message');
       return;
     }
-    
+
     if (feedbackForm.rating === 0) {
       alert('Please select a rating');
       return;
@@ -103,11 +103,11 @@ export default function Feedback() {
       setSubmitting(true);
       await feedbackAPI.submitFeedback(feedbackForm);
       alert('Feedback submitted successfully! Thank you for your feedback.');
-      
+
       // Reset form
       setFeedbackForm({ message: '', rating: 0 });
       setShowSubmitForm(false);
-      
+
       // Refresh feedback list if admin
       if (isAdmin) {
         fetchFeedbackList();
@@ -131,8 +131,8 @@ export default function Feedback() {
 
   const renderStars = (rating, interactive = false) => {
     return [1, 2, 3, 4, 5].map((star) => (
-      <Star 
-        key={star} 
+      <Star
+        key={star}
         className={`w-4 h-4 ${star <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'} ${interactive ? 'cursor-pointer hover:text-yellow-400' : ''}`}
         onClick={interactive ? () => handleStarClick(star) : undefined}
       />
@@ -169,13 +169,13 @@ export default function Feedback() {
           </p>
         </div>
         <div className="page-actions">
-          <Button
+          {/* <Button
             onClick={() => setShowSubmitForm(!showSubmitForm)}
             className="btn-primary"
           >
             <Plus className="w-4 h-4 mr-2" />
             {showSubmitForm ? 'Cancel' : 'Submit Feedback'}
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -194,7 +194,7 @@ export default function Feedback() {
                 </div>
                 <small className="text-gray-500">Click on a star to rate your experience</small>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium mb-2">Message *</label>
                 <textarea
@@ -207,18 +207,18 @@ export default function Feedback() {
                   required
                 />
               </div>
-              
+
               <div className="flex gap-3">
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={submitting}
                   className="btn-primary"
                 >
                   <Send className="w-4 h-4 mr-2" />
                   {submitting ? 'Submitting...' : 'Submit Feedback'}
                 </Button>
-                <Button 
-                  type="button" 
+                <Button
+                  type="button"
                   variant="outline"
                   onClick={() => setShowSubmitForm(false)}
                 >

@@ -23,6 +23,7 @@ import Feedback from './pages/Feedback/Feedback';
 import Settings from './pages/Settings/Settings';
 import Parents from './pages/Parents/Parents';
 import Students from './pages/Students/Students';
+import Managers from './pages/Managers/Managers';
 import Notifications from './pages/Notifications/Notifications';
 import Bookmarks from './pages/Bookmarks/Bookmarks';
 import Proctor from './pages/Proctor/Proctor';
@@ -30,10 +31,13 @@ import Analytics from './pages/Analytics/Analytics';
 import ExamLevels from './pages/ExamLevels/ExamLevels';
 // import QuestionPapers from './pages/QuestionPapers/QuestionPapers';
 import ExamEvents from './pages/ExamEvents/ExamEvents';
-import StudentPreferences from './pages/StudentPreferences/StudentPreferences';
+// import StudentPreferences from './pages/StudentPreferences/StudentPreferences';
 import ProfileEditRequests from './pages/ProfileEditRequests/ProfileEditRequests';
 import CalculatorSettings from './pages/CalculatorSettings/CalculatorSettings';
 import ExamPurchases from './pages/ExamPurchases/ExamPurchases';
+import EnrollmentPlans from './pages/EnrollmentPlans/EnrollmentPlans';
+import WalletCredit from './pages/WalletCredit/WalletCredit';
+import CertificateGeneration from './pages/CertificateGeneration/CertificateGeneration';
 
 function App() {
   return (
@@ -42,10 +46,10 @@ function App() {
         {/* Public routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        
+
         {/* Redirect root to dashboard (authentication disabled for now) */}
         <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
-        
+
         {/* Protected Admin routes */}
         <Route path="/admin" element={
           <ProtectedRoute>
@@ -56,7 +60,8 @@ function App() {
           <Route path="users" element={<Users />} />
           <Route path="parents" element={<Parents />} />
           <Route path="students" element={<Students />} />
-          <Route path="student-preferences" element={<StudentPreferences />} />
+          <Route path="managers" element={<Managers />} />
+          {/* <Route path="student-preferences" element={<StudentPreferences />} /> */}
           <Route path="edit-requests" element={<ProfileEditRequests />} />
           <Route path="categories" element={<Categories />} />
           <Route path="subcategories" element={<SubCategories />} />
@@ -70,10 +75,13 @@ function App() {
           <Route path="exam-attempts" element={<ExamAttempts />} />
           <Route path="exam-events" element={<ExamEvents />} />
           <Route path="exam-purchases" element={<ExamPurchases />} />
+          <Route path="enrollment-plans" element={<EnrollmentPlans />} />
           <Route path="results" element={<Results />} />
           <Route path="answer-keys" element={<AnswerKeys />} />
           <Route path="rewards" element={<Rewards />} />
           <Route path="wallet" element={<WalletPage />} />
+          <Route path="wallet-credit" element={<WalletCredit />} />
+          <Route path="certificates" element={<CertificateGeneration />} />
           <Route path="reports" element={<Reports />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="notifications" element={<Notifications />} />

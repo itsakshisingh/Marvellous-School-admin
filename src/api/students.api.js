@@ -44,4 +44,39 @@ export const studentsAPI = {
       throw error;
     }
   },
+
+  // Get all students
+  getAllStudents: async () => {
+    try {
+      console.log('🔍 [Students API] Fetching students from /users/list...');
+      const response = await api.get('/users/list');
+      console.log('✅ [Students API] Response:', response.data);
+      console.log('📊 [Students API] Data type:', Array.isArray(response.data) ? 'Array' : 'Object');
+
+      // Handle different response formats
+      let users = [];
+      if (Array.isArray(response.data)) {
+        users = response.data;
+      } else if (response.data.users && Array.isArray(response.data.users)) {
+        users = response.data.users;
+      } else if (response.data.data && Array.isArray(response.data.data)) {
+        users = response.data.data;
+      } else {
+        console.error('❌ Unexpected response format:', response.data);
+        return [];
+      }
+
+      console.log('👥 [Students API] Total users fetched:', users.length);
+
+      // Filter for students only (case-insensitive)
+      const students = users.filter(user => user.role?.toLowerCase() === 'student');
+      console.log('🎓 [Students API] Filtered students:', students.length);
+
+      return students;
+    } catch (error) {
+      console.error('❌ [Students API] Error:', error.message);
+      console.error('📡 Response:', error.response?.data);
+      throw error;
+    }
+  },
 };

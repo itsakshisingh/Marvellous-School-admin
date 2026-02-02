@@ -34,7 +34,7 @@ export default function ExamAttempts() {
 
     if (searchTerm) {
       filtered = filtered.filter(attempt =>
-        attempt.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        attempt.student?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         attempt.exam?.title?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
@@ -44,7 +44,7 @@ export default function ExamAttempts() {
     }
 
     if (examFilter) {
-      filtered = filtered.filter(attempt => attempt.exam?._id === examFilter);
+      filtered = filtered.filter(attempt => attempt.exam?.examId === examFilter);
     }
 
     setFilteredAttempts(filtered);
@@ -53,32 +53,34 @@ export default function ExamAttempts() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch exams and all attempts in parallel
-      const [examsData, allAttemptsData] = await Promise.all([
+      const [examsData, attemptsResponse] = await Promise.all([
         examAPI.getAllExams(),
         examAttemptAPI.getAllAttempts()
       ]);
 
+      const allAttemptsData = attemptsResponse.attempts || attemptsResponse || [];
+
       setExams(examsData || []);
-      setAttempts(allAttemptsData || []);
+      setAttempts(allAttemptsData);
 
       // Calculate stats
       const active = allAttemptsData.filter(a => a.status === 'started').length;
-      const completed = allAttemptsData.filter(a => 
-        a.status === 'submitted' || 
-        a.status === 'auto_submitted' || 
+      const completed = allAttemptsData.filter(a =>
+        a.status === 'submitted' ||
+        a.status === 'auto_submitted' ||
         a.status === 'timeout'
       ).length;
       const total = allAttemptsData.length;
-      
+
       // Calculate average time (in minutes)
-      const completedAttempts = allAttemptsData.filter(a => a.submittedAt && a.startedAt);
+      const completedAttempts = allAttemptsData.filter(a => a.timing?.submittedAt && a.timing?.startedAt);
       const avgTime = completedAttempts.length > 0
         ? Math.round(completedAttempts.reduce((sum, a) => {
-            const duration = (new Date(a.submittedAt) - new Date(a.startedAt)) / (1000 * 60);
-            return sum + duration;
-          }, 0) / completedAttempts.length)
+          const duration = (new Date(a.timing.submittedAt) - new Date(a.timing.startedAt)) / (1000 * 60);
+          return sum + duration;
+        }, 0) / completedAttempts.length)
         : 0;
 
       setStats({ active, completed, total, avgTime });
@@ -262,35 +264,35 @@ export default function ExamAttempts() {
                   </tr>
                 ) : (
                   filteredAttempts.map(attempt => (
-                    <tr key={attempt._id}>
+                    <tr key={attempt.attemptId || attempt._id}>
                       <td>
                         <div className="user-info">
                           <div className="user-avatar">
-                            {attempt.user?.name?.charAt(0).toUpperCase() || 'S'}
+                            {attempt.student?.name?.charAt(0).toUpperCase() || 'S'}
                           </div>
-                          <span>{attempt.user?.name || 'Unknown'}</span>
+                          <span>{attempt.student?.name || 'Unknown'}</span>
                         </div>
                       </td>
                       <td className="font-medium">{attempt.exam?.title || 'N/A'}</td>
-                      <td className="text-sm">{formatDate(attempt.startedAt)}</td>
-                      <td>{formatDuration(attempt.startedAt, attempt.submittedAt)}</td>
+                      <td className="text-sm">{formatDate(attempt.timing?.startedAt)}</td>
+                      <td>{formatDuration(attempt.timing?.startedAt, attempt.timing?.submittedAt)}</td>
                       <td>
                         <div className="score-display">
                           {attempt.status === 'started' ? (
                             <span className="text-gray-500">In Progress</span>
                           ) : (
                             <span className="font-semibold">
-                              {attempt.score || 0} / {attempt.totalMarks || 0}
+                              {attempt.result?.score || 0} / {attempt.result?.totalMarks || 0}
                             </span>
                           )}
                         </div>
                       </td>
                       <td>{getStatusBadge(attempt.status)}</td>
                       <td>
-                        {(attempt.warnings > 0 || attempt.tabSwitchCount > 0) && (
+                        {(attempt.warnings > 0 || attempt.result?.tabSwitchCount > 0) && (
                           <div className="flex items-center gap-1 text-red-600">
                             <AlertCircle size={14} />
-                            <span className="text-sm">{attempt.warnings || attempt.tabSwitchCount}</span>
+                            <span className="text-sm">{attempt.warnings || attempt.result?.tabSwitchCount}</span>
                           </div>
                         )}
                       </td>
@@ -324,11 +326,11 @@ export default function ExamAttempts() {
               <div className="detail-grid">
                 <div className="detail-item">
                   <span className="detail-label">Student:</span>
-                  <span className="detail-value">{selectedAttempt.user?.name || 'Unknown'}</span>
+                  <span className="detail-value">{selectedAttempt.student?.name || 'Unknown'}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Email:</span>
-                  <span className="detail-value">{selectedAttempt.user?.email || 'N/A'}</span>
+                  <span className="detail-value">{selectedAttempt.student?.email || 'N/A'}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Exam:</span>
@@ -340,49 +342,45 @@ export default function ExamAttempts() {
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Started At:</span>
-                  <span className="detail-value">{formatDate(selectedAttempt.startedAt)}</span>
+                  <span className="detail-value">{formatDate(selectedAttempt.timing?.startedAt)}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Submitted At:</span>
-                  <span className="detail-value">{formatDate(selectedAttempt.submittedAt)}</span>
+                  <span className="detail-value">{formatDate(selectedAttempt.timing?.submittedAt)}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Duration:</span>
-                  <span className="detail-value">{formatDuration(selectedAttempt.startedAt, selectedAttempt.submittedAt)}</span>
+                  <span className="detail-value">{formatDuration(selectedAttempt.timing?.startedAt, selectedAttempt.timing?.submittedAt)}</span>
                 </div>
                 <div className="detail-item">
-                  <span className="detail-label">Attempt Count:</span>
-                  <span className="detail-value">{selectedAttempt.attemptCount || 1}</span>
+                  <span className="detail-label">Time Taken:</span>
+                  <span className="detail-value">{selectedAttempt.result?.totalTimeTaken || 0} seconds</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Rank:</span>
+                  <span className="detail-value font-semibold text-purple-600">#{selectedAttempt.result?.rank || 'N/A'}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Total Participants:</span>
+                  <span className="detail-value">{selectedAttempt.result?.totalParticipants || 0}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Score:</span>
                   <span className="detail-value font-bold text-lg">
-                    {selectedAttempt.score || 0} / {selectedAttempt.totalMarks || 0}
+                    {selectedAttempt.result?.score || 0} / {selectedAttempt.result?.totalMarks || 0}
                   </span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Accuracy:</span>
-                  <span className="detail-value">{selectedAttempt.accuracy || 0}%</span>
+                  <span className="detail-value">{selectedAttempt.result?.accuracy || 0}%</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Correct Answers:</span>
-                  <span className="detail-value text-green-600">{selectedAttempt.correctCount || 0}</span>
+                  <span className="detail-value text-green-600">{selectedAttempt.result?.correctCount || 0}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Wrong Answers:</span>
-                  <span className="detail-value text-red-600">{selectedAttempt.wrongCount || 0}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Tab Switches:</span>
-                  <span className="detail-value">{selectedAttempt.tabSwitchCount || 0}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Camera Off Count:</span>
-                  <span className="detail-value">{selectedAttempt.cameraOffCount || 0}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Warnings:</span>
-                  <span className="detail-value">{selectedAttempt.warnings || 0}</span>
+                  <span className="detail-value text-red-600">{selectedAttempt.result?.wrongCount || 0}</span>
                 </div>
                 {selectedAttempt.autoSubmittedReason && (
                   <div className="detail-item col-span-2">

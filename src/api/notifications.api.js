@@ -7,11 +7,11 @@ export const notificationsAPI = {
       console.log('Fetching all notifications from backend...');
       const response = await api.get('/notification');
       console.log('All notifications API response:', response.data);
-      
+
       if (response.data.success) {
         return response.data.notifications || [];
       }
-      
+
       console.warn('All notifications API returned unsuccessful response:', response.data);
       return [];
     } catch (error) {
@@ -26,11 +26,11 @@ export const notificationsAPI = {
       console.log('Fetching my notifications from backend...');
       const response = await api.get('/api/notification/my');
       console.log('My notifications API response:', response.data);
-      
+
       if (response.data.success) {
         return response.data.notifications || [];
       }
-      
+
       console.warn('My notifications API returned unsuccessful response:', response.data);
       return [];
     } catch (error) {
@@ -45,11 +45,11 @@ export const notificationsAPI = {
       console.log('Fetching received notifications from backend...');
       const response = await api.get('/api/notifications');
       console.log('Received notifications API response:', response.data);
-      
+
       if (response.data.success) {
         return response.data.data || response.data.notifications || [];
       }
-      
+
       console.warn('Received notifications API returned unsuccessful response:', response.data);
       return [];
     } catch (error) {
@@ -64,11 +64,11 @@ export const notificationsAPI = {
       console.log('Marking notification as read:', notificationId);
       const response = await api.put(`/api/notification/${notificationId}/read`);
       console.log('Mark as read response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to mark notification as read');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error marking notification as read:', error);
@@ -77,22 +77,7 @@ export const notificationsAPI = {
   },
 
   // Delete message notification (for message system)
-  deleteNotification: async (notificationId) => {
-    try {
-      console.log('Deleting notification:', notificationId);
-      const response = await api.delete(`/notification/${notificationId}`);
-      console.log('Delete notification response:', response.data);
-      
-      if (!response.data.success) {
-        throw new Error(response.data.message || 'Failed to delete notification');
-      }
-      
-      return response.data;
-    } catch (error) {
-      console.error('Error deleting notification:', error);
-      throw new Error(error.response?.data?.message || 'Failed to delete notification');
-    }
-  },
+
 
   // Delete structured notification (admin/teacher created)
   deleteStructuredNotification: async (notificationId) => {
@@ -100,11 +85,11 @@ export const notificationsAPI = {
       console.log('Deleting structured notification:', notificationId);
       const response = await api.delete(`/notification/${notificationId}`);
       console.log('Delete structured notification response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to delete notification');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error deleting structured notification:', error);
@@ -116,7 +101,7 @@ export const notificationsAPI = {
   createNotification: async (notificationData) => {
     try {
       console.log('Creating notification:', notificationData);
-      
+
       // Prepare notification payload based on audience type
       let payload = {
         audienceType: notificationData.audienceType || 'all',
@@ -139,11 +124,11 @@ export const notificationsAPI = {
 
       const response = await api.post('/notification', payload);
       console.log('Create notification response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to create notification');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error creating notification:', error);
@@ -162,11 +147,11 @@ export const notificationsAPI = {
         receiver: notificationData.targetUsers === 'specific' ? notificationData.receiver : undefined
       });
       console.log('Create message notification response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to create notification');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error creating message notification:', error);
@@ -181,11 +166,11 @@ export const notificationsAPI = {
       // This would need to be implemented in backend to filter by createdBy
       const response = await api.get('/notification');
       console.log('Created notifications response:', response.data);
-      
+
       if (response.data.success) {
         return response.data.notifications || [];
       }
-      
+
       console.warn('Created notifications API returned unsuccessful response:', response.data);
       return [];
     } catch (error) {
@@ -209,11 +194,11 @@ export const notificationsAPI = {
         metadata: notificationData.metadata
       });
       console.log('Update notification response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to update notification');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error updating notification:', error);
@@ -229,11 +214,11 @@ export const notificationsAPI = {
         data: { subject, message }
       });
       console.log('Bulk delete response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to delete notifications');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error bulk deleting notifications:', error);
@@ -280,11 +265,11 @@ export const notificationsAPI = {
       console.log('Sending test webhook notification...');
       const response = await api.post('/notification/test-webhook');
       console.log('Test webhook response:', response.data);
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || 'Failed to send test notification');
       }
-      
+
       return response.data;
     } catch (error) {
       console.error('Error sending test webhook:', error);

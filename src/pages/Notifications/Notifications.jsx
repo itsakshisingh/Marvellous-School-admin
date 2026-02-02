@@ -32,8 +32,8 @@ export default function Notifications() {
   const [notificationCategories, setNotificationCategories] = useState([]);
   const [currentUserRole, setCurrentUserRole] = useState('admin'); // Changed to admin for testing - should come from auth context
 
-  console.log('Notifications component rendered', { 
-    loading, 
+  console.log('Notifications component rendered', {
+    loading,
     notificationsCount: notifications.length,
     myNotificationsCount: myNotifications.length,
     filteredCount: filteredNotifications.length,
@@ -78,7 +78,7 @@ export default function Notifications() {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      
+
       if (view === 'received') {
         // For students/parents - get received message notifications
         const data = await notificationsAPI.getReceivedNotifications();
@@ -135,7 +135,7 @@ export default function Notifications() {
 
   const handleBulkDelete = async (title, message) => {
     if (!window.confirm('Are you sure you want to delete all instances of this notification?')) return;
-    
+
     try {
       // This functionality might need to be implemented in backend
       alert('Bulk delete functionality needs to be implemented');
@@ -158,23 +158,35 @@ export default function Notifications() {
 
   const handleDelete = async (notificationId, isStructured = false) => {
     if (!window.confirm('Are you sure you want to delete this notification?')) return;
-    
+
     try {
-      if (isStructured) {
-        await notificationsAPI.deleteStructuredNotification(notificationId);
+      // Call delete API
+      await notificationsAPI.deleteStructuredNotification(notificationId);
+
+      // Optimistically update UI immediately - remove from local state
+      if (view === 'received') {
+        const updatedNotifications = notifications.filter(n => n._id !== notificationId);
+        setNotifications(updatedNotifications);
+        setFilteredNotifications(updatedNotifications);
       } else {
-        await notificationsAPI.deleteNotification(notificationId);
+        const updatedMyNotifications = myNotifications.filter(n => n._id !== notificationId);
+        setMyNotifications(updatedMyNotifications);
+        setFilteredNotifications(updatedMyNotifications);
       }
-      fetchNotifications();
+
+      // Fetch from server to ensure sync (backend now filters out deleted notifications)
+      setTimeout(() => fetchNotifications(), 500); // Small delay to ensure DB update completes
     } catch (error) {
       console.error('Error deleting notification:', error);
       alert('Failed to delete notification');
+      // Refetch to restore correct state on error
+      fetchNotifications();
     }
   };
 
   const handleCreateNotification = async (e) => {
     e.preventDefault();
-    
+
     try {
       await notificationsAPI.createNotification(formData);
       setShowCreateModal(false);
@@ -199,52 +211,6 @@ export default function Notifications() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const loadExampleNotification = (exampleType) => {
-    const examples = {
-      school_holiday: {
-        title: 'School Holiday',
-        message: 'School will remain closed tomorrow due to maintenance work.',
-        category: 'events',
-        audienceType: 'all'
-      },
-      ptm_schedule: {
-        title: 'PTM Scheduled',
-        message: 'Parent-Teacher Meeting on Friday at 10 AM.',
-        category: 'academic',
-        audienceType: 'parent'
-      },
-      exam_reminder: {
-        title: 'Exam Reminder',
-        message: 'Math exam starts tomorrow at 9 AM.',
-        category: 'academic',
-        audienceType: 'student'
-      },
-      meeting_request: {
-        title: 'Meeting Request',
-        message: 'Please visit the school office tomorrow.',
-        category: 'behavior',
-        audienceType: 'individual',
-        individualType: 'parent'
-      },
-      attendance_alert: {
-        title: 'Attendance Alert',
-        message: 'Your child was marked absent today.',
-        category: 'attendance',
-        audienceType: 'individual',
-        individualType: 'parent'
-      }
-    };
-
-    if (examples[exampleType]) {
-      setFormData(prev => ({
-        ...prev,
-        ...examples[exampleType],
-        parent: examples[exampleType].individualType === 'parent' ? '' : prev.parent,
-        student: examples[exampleType].individualType === 'student' ? '' : prev.student
-      }));
-    }
   };
 
   const handleTestWebhook = async () => {
@@ -425,34 +391,34 @@ export default function Notifications() {
         </div>
         <div className="flex gap-2">
           {/* Always show create button for testing - remove role check temporarily */}
-          <Button onClick={() => setShowCreateModal(true)} style={{backgroundColor: '#8b5cf6', color: 'white', padding: '8px 16px'}}>
+          <Button onClick={() => setShowCreateModal(true)} style={{ backgroundColor: '#8b5cf6', color: 'white', padding: '8px 16px' }}>
             <Bell className="w-4 h-4 mr-2" />
             Create Notification
           </Button>
-          <Button onClick={handleTestWebhook} variant="outline" style={{border: '1px solid #8b5cf6', color: '#8b5cf6', padding: '8px 16px'}}>
+          {/* <Button onClick={handleTestWebhook} variant="outline" style={{ border: '1px solid #8b5cf6', color: '#8b5cf6', padding: '8px 16px' }}>
             <AlertCircle className="w-4 h-4 mr-2" />
             Test Webhook
-          </Button>
+          </Button> */}
         </div>
       </div>
 
       <div className="mb-4 view-tabs">
-        <Button 
-          size="sm" 
+        <Button
+          size="sm"
           variant={view === 'received' ? 'default' : 'outline'}
           onClick={() => handleViewChange('received')}
         >
           Messages
         </Button>
-        <Button 
-          size="sm" 
+        <Button
+          size="sm"
           variant={view === 'my' ? 'default' : 'outline'}
           onClick={() => handleViewChange('my')}
         >
           My Notifications
         </Button>
-        <Button 
-          size="sm" 
+        <Button
+          size="sm"
           variant={view === 'created' ? 'default' : 'outline'}
           onClick={() => handleViewChange('created')}
         >
@@ -461,8 +427,8 @@ export default function Notifications() {
       </div>
 
       <div className="filter-tabs">
-        <Button 
-          size="sm" 
+        <Button
+          size="sm"
           variant={filter === 'all' ? 'default' : 'outline'}
           onClick={() => setFilter('all')}
         >
@@ -470,15 +436,15 @@ export default function Notifications() {
         </Button>
         {view === 'received' && (
           <>
-            <Button 
-              size="sm" 
+            <Button
+              size="sm"
               variant={filter === 'unread' ? 'default' : 'outline'}
               onClick={() => setFilter('unread')}
             >
               Unread ({notifications.filter(n => !n.isRead).length})
             </Button>
-            <Button 
-              size="sm" 
+            <Button
+              size="sm"
               variant={filter === 'read' ? 'default' : 'outline'}
               onClick={() => setFilter('read')}
             >
@@ -488,58 +454,21 @@ export default function Notifications() {
         )}
       </div>
 
-      {/* Quick Action Panel */}
-      <div style={{backgroundColor: '#f3f4f6', padding: '16px', borderRadius: '8px', marginBottom: '16px'}}>
-        <h3 style={{margin: '0 0 12px 0', fontSize: '16px', fontWeight: '600'}}>Quick Examples</h3>
-        <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap'}}>
-          <button 
-            onClick={() => {setShowCreateModal(true); loadExampleNotification('school_holiday');}}
-            style={{padding: '6px 12px', backgroundColor: '#8b5cf6', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer'}}
-          >
-            School Holiday
-          </button>
-          <button 
-            onClick={() => {setShowCreateModal(true); loadExampleNotification('exam_reminder');}}
-            style={{padding: '6px 12px', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer'}}
-          >
-            Exam Reminder
-          </button>
-          <button 
-            onClick={() => {setShowCreateModal(true); loadExampleNotification('ptm_schedule');}}
-            style={{padding: '6px 12px', backgroundColor: '#f59e0b', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer'}}
-          >
-            PTM Schedule
-          </button>
-          <button 
-            onClick={() => {setShowCreateModal(true); loadExampleNotification('attendance_alert');}}
-            style={{padding: '6px 12px', backgroundColor: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer'}}
-          >
-            Attendance Alert
-          </button>
-          <button 
-            onClick={() => {setShowCreateModal(true); loadExampleNotification('meeting_request');}}
-            style={{padding: '6px 12px', backgroundColor: '#6366f1', color: 'white', border: 'none', borderRadius: '4px', fontSize: '12px', cursor: 'pointer'}}
-          >
-            Meeting Request
-          </button>
-        </div>
-      </div>
-
       <div className="notifications-list">
         {filteredNotifications.length === 0 ? (
           <div className="empty-state">
             <BellOff className="empty-state-icon" />
             <h3 className="empty-state-title">No notifications</h3>
             <p className="empty-state-description">
-              {filter === 'all' 
-                ? "You don't have any notifications yet" 
+              {filter === 'all'
+                ? "You don't have any notifications yet"
                 : `No ${filter} notifications`}
             </p>
           </div>
         ) : (
           filteredNotifications.map((notification) => (
-            <div 
-              key={notification._id} 
+            <div
+              key={notification._id}
               className={`notification-card ${!notification.isRead ? 'unread' : ''}`}
             >
               <div className="notification-header">
@@ -619,39 +548,9 @@ export default function Notifications() {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Create Notification</h2>
-              <div className="flex items-center gap-2">
-                <div className="text-sm text-gray-500">Examples:</div>
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => loadExampleNotification('school_holiday')}
-                  className="text-xs"
-                >
-                  Holiday
-                </Button>
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => loadExampleNotification('exam_reminder')}
-                  className="text-xs"
-                >
-                  Exam
-                </Button>
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => loadExampleNotification('attendance_alert')}
-                  className="text-xs"
-                >
-                  Attendance
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowCreateModal(false)}>
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowCreateModal(false)}>
+                <X className="w-4 h-4" />
+              </Button>
             </div>
 
             <form onSubmit={handleCreateNotification}>
@@ -739,7 +638,7 @@ export default function Notifications() {
                         <option value="student">Student</option>
                       </select>
                     </div>
-                    
+
                     {formData.individualType === 'parent' && (
                       <div className="form-group">
                         <label>Parent ID *</label>
@@ -842,9 +741,9 @@ export default function Notifications() {
               </div>
 
               <div className="modal-footer">
-                <Button 
-                  type="button" 
-                  variant="outline" 
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => setShowCreateModal(false)}
                 >
                   Cancel

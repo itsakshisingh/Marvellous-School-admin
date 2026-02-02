@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://a2.onetradebot.com';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://a2.onetradebot.com/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -27,13 +27,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Temporarily disabled - uncomment to re-enable auto-redirect on 401
-    /*
+    // Auto-redirect to login on 401 Unauthorized
     if (error.response?.status === 401) {
+      // Clear all auth-related data
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('userRole');
+
+      // Redirect to login page
       window.location.href = '/login';
     }
-    */
     return Promise.reject(error);
   }
 );
