@@ -65,16 +65,16 @@ export const dashboardAPI = {
     try {
       // Try to get exam history (attempts)
       const response = await api.get('/exam/history');
-      
+
       // Process the data to group by month
       const monthlyData = {};
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      
+
       // Initialize all months with 0
       months.forEach(month => {
         monthlyData[month] = { month, value: 0, exams: 0 };
       });
-      
+
       // Process API data if available
       if (response.data && Array.isArray(response.data)) {
         response.data.forEach(attempt => {
@@ -86,7 +86,7 @@ export const dashboardAPI = {
           }
         });
       }
-      
+
       return Object.values(monthlyData);
     } catch (error) {
       console.error('Error fetching exam analytics:', error);
@@ -102,10 +102,10 @@ export const dashboardAPI = {
       // Get questions grouped by subject and difficulty
       const response = await api.get('/questions/list');
       const questions = response.data || [];
-      
+
       // Group by subject
       const subjectMap = {};
-      
+
       questions.forEach(q => {
         const subject = q.subject?.name || 'Unknown';
         if (!subjectMap[subject]) {
@@ -117,7 +117,7 @@ export const dashboardAPI = {
             hard: 0,
           };
         }
-        
+
         // Count by difficulty
         const difficulty = q.difficulty?.toLowerCase() || 'easy';
         if (difficulty === 'easy') subjectMap[subject].easy += 1;
@@ -125,7 +125,7 @@ export const dashboardAPI = {
         else if (difficulty === 'difficult') subjectMap[subject].difficult += 1;
         else if (difficulty === 'hard') subjectMap[subject].hard += 1;
       });
-      
+
       return Object.values(subjectMap);
     } catch (error) {
       console.error('Error fetching subject results:', error);
@@ -139,7 +139,7 @@ export const dashboardAPI = {
       // Backend has /results/all endpoint, not /results/list
       const response = await api.get('/results/all');
       const results = response.data || [];
-      
+
       // Return only the limited results
       return results.slice(0, limit);
     } catch (error) {
@@ -151,8 +151,9 @@ export const dashboardAPI = {
   // Get Exam Attempts (for monitoring)
   getActiveAttempts: async () => {
     try {
-      // Use /exam/history to get all exam attempts
-      const response = await api.get('/exam/history');
+      // Use /exam-attempts/all to get all exam attempts
+      const response = await api.get('/exam-attempts/all');
+      console.log('📊 Active Attempts API Response:', response.data);
       return response.data || [];
     } catch (error) {
       console.error('Error fetching active attempts:', error);
@@ -220,7 +221,7 @@ export const dashboardAPI = {
     try {
       const response = await api.get('/users/list');
       const users = response.data || [];
-      
+
       const distribution = {
         super_admin: users.filter(u => u.role === 'super_admin').length,
         admin: users.filter(u => u.role === 'admin').length,
@@ -228,11 +229,24 @@ export const dashboardAPI = {
         student: users.filter(u => u.role === 'student').length,
         parent: users.filter(u => u.role === 'parent').length,
       };
-      
+
       return distribution;
     } catch (error) {
       console.error('Error fetching user distribution:', error);
       return { super_admin: 0, admin: 0, teacher: 0, student: 0, parent: 0 };
+    }
+  },
+
+  // Get Certificates Count
+  getCertificatesCount: async () => {
+    try {
+      // NOTE: Backend doesn't have /certificates route yet
+      // Returning 0 for now until backend implements it
+      console.log('🎓 Certificates: Backend route not implemented yet');
+      return 0;
+    } catch (error) {
+      console.error('Error fetching certificates count:', error);
+      return 0;
     }
   },
 

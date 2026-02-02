@@ -21,6 +21,7 @@ export default function Students() {
     name: '',
     username: '',
     email: '',
+    password: '',
     phone: '',
     dob: '',
     gender: 'male',
@@ -88,7 +89,7 @@ export default function Students() {
     }
 
     if (searchTerm) {
-      filtered = filtered.filter(student => 
+      filtered = filtered.filter(student =>
         student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         student.phone?.includes(searchTerm) ||
@@ -103,7 +104,7 @@ export default function Students() {
     setModalMode('create');
     setSelectedStudent(null);
     setFormData({
-      name: '', username: '', email: '', phone: '', dob: '', gender: 'male',
+      name: '', username: '', email: '', password: '', phone: '', dob: '', gender: 'male',
       className: '', schoolName: '', fatherName: '', billingAddress: '',
       competitionLevel: '', chooseLevel: '', chooseTerm: '', photo: null,
     });
@@ -140,7 +141,7 @@ export default function Students() {
 
   const handleDeleteStudent = async (studentId) => {
     if (!window.confirm('Are you sure you want to delete this student?')) return;
-    
+
     try {
       await usersAPI.deleteUser(studentId);
       fetchStudents();
@@ -152,18 +153,18 @@ export default function Students() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     try {
       if (modalMode === 'create') {
         // Validate required fields
-        const requiredFields = ['name', 'username', 'email', 'phone', 'dob', 'className', 'schoolName'];
+        const requiredFields = ['name', 'username', 'email', 'password', 'phone', 'dob', 'className', 'schoolName'];
         const missingFields = requiredFields.filter(field => !formData[field] || formData[field].trim() === '');
-        
+
         if (missingFields.length > 0) {
           alert(`Please fill in all required fields: ${missingFields.join(', ')}`);
           return;
         }
-        
+
         // Backend automatically sets role='student' and password='student@123'
         await usersAPI.createStudent(formData);
         alert('Student created successfully!');
@@ -171,7 +172,7 @@ export default function Students() {
         await usersAPI.updateUser(selectedStudent._id, formData);
         alert('Student updated successfully!');
       }
-      
+
       setShowModal(false);
       fetchStudents();
     } catch (error) {
@@ -250,7 +251,7 @@ export default function Students() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <select 
+            <select
               className="filter-select"
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
@@ -293,7 +294,20 @@ export default function Students() {
                       <td>
                         <div className="student-info">
                           <div className="student-avatar">
-                            {getInitials(student.name)}
+                            {student.photo ? (
+                              <img
+                                src={student.photo}
+                                alt={student.name}
+                                className="w-full h-full object-cover rounded-full"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            ) : null}
+                            <div style={{ display: student.photo ? 'none' : 'flex' }} className="w-full h-full items-center justify-center">
+                              {getInitials(student.name)}
+                            </div>
                           </div>
                           <div className="student-details">
                             <span className="student-name">{student.name}</span>
@@ -320,22 +334,22 @@ export default function Students() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleViewStudent(student)}
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleEditStudent(student)}
                           >
                             <Edit className="w-4 h-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteStudent(student._id)}
                           >
@@ -369,6 +383,17 @@ export default function Students() {
 
             {modalMode === 'view' ? (
               <div className="modal-body">
+                {/* Student Photo */}
+                {selectedStudent?.photo && (
+                  <div className="form-group mb-4 text-center">
+                    <img
+                      src={selectedStudent.photo}
+                      alt={selectedStudent.name}
+                      className="w-32 h-32 rounded-full object-cover mx-auto border-4 border-purple-200"
+                      onError={(e) => e.target.style.display = 'none'}
+                    />
+                  </div>
+                )}
                 <div className="form-row">
                   <div className="form-group">
                     <label>Name</label>
@@ -463,6 +488,24 @@ export default function Students() {
                       />
                     </div>
                   </div>
+
+                  {/* Password field for create mode */}
+                  {modalMode === 'create' && (
+                    <div className="form-group">
+                      <label>Password *</label>
+                      <Input
+                        type="password"
+                        name="password"
+                        value={formData.password}
+                        onChange={handleInputChange}
+                        required
+                        placeholder="Enter password"
+                        minLength={8}
+                      />
+                      <p className="mt-1 text-sm text-gray-500">Minimum 8 characters</p>
+                    </div>
+                  )}
+
                   <div className="form-row">
                     <div className="form-group">
                       <label>Date of Birth *</label>
@@ -600,18 +643,18 @@ export default function Students() {
                 </div>
 
                 <div className="modal-footer">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="btn-primary">
-                  {modalMode === 'create' ? 'Create Student' : 'Update Student'}
-                </Button>
-              </div>
-            </form>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="btn-primary">
+                    {modalMode === 'create' ? 'Create Student' : 'Update Student'}
+                  </Button>
+                </div>
+              </form>
             )}
           </div>
         </div>

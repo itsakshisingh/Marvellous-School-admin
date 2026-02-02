@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { 
-  Users, 
-  FileText, 
-  ClipboardList, 
+import {
+  Users,
+  FileText,
+  ClipboardList,
   TrendingUp,
   ArrowUp,
   ArrowDown,
@@ -16,16 +16,16 @@ import {
   Award
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { 
-  LineChart, 
-  Line, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer 
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
 } from 'recharts';
 import { dashboardAPI } from '@/api/dashboard.api';
 import './Dashboard.css';
@@ -66,7 +66,8 @@ export default function Dashboard() {
   const [userDistribution, setUserDistribution] = useState([]);
   const [categories, setCategories] = useState([]);
   const [subjects, setSubjects] = useState([]);
-  const [examTypes, setExamTypes] = useState([]);
+  const [examAttempts, setExamAttempts] = useState(0);
+  const [certificatesCount, setCertificatesCount] = useState(0);
   const [feedback, setFeedback] = useState([]);
 
   useEffect(() => {
@@ -76,17 +77,18 @@ export default function Dashboard() {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch all dashboard data
       const [
-        stats, 
-        examAnalytics, 
-        subjectData, 
+        stats,
+        examAnalytics,
+        subjectData,
         recentResults,
         userDist,
         categoriesData,
         subjectsData,
-        examTypesData,
+        examAttemptsData,
+        certificatesData,
         feedbackData
       ] = await Promise.all([
         dashboardAPI.getStats(),
@@ -96,7 +98,8 @@ export default function Dashboard() {
         dashboardAPI.getUserDistribution(),
         dashboardAPI.getCategories(),
         dashboardAPI.getSubjects(),
-        dashboardAPI.getExamTypes(),
+        dashboardAPI.getActiveAttempts(),
+        dashboardAPI.getCertificatesCount(),
         dashboardAPI.getFeedbackSummary(),
       ]);
 
@@ -170,10 +173,10 @@ export default function Dashboard() {
           scoreReasoning: `${result.scoreReasoning || 0}% (${result.correctAnswers || 0}/${result.totalQuestions || 0})`,
           time: result.timeTaken || '00:00',
           scoreAnalysis: `${result.scoreAnalysis || 0}%`,
-          startDate: new Date(result.createdAt).toLocaleDateString('en-US', { 
-            month: 'short', 
-            day: 'numeric', 
-            year: 'numeric' 
+          startDate: new Date(result.createdAt).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
           }),
           scoreGeneric: `${result.scoreGeneric || 0}% (0/2)`,
         }));
@@ -192,10 +195,16 @@ export default function Dashboard() {
         setUserDistribution(distArray);
       }
 
-      // Update categories, subjects, exam types
+      // Update categories, subjects, exam attempts, certificates
       setCategories(categoriesData || []);
       setSubjects(subjectsData || []);
-      setExamTypes(examTypesData || []);
+
+      // Debug logs for exam attempts and certificates
+      console.log('📊 Exam Attempts Data:', examAttemptsData);
+      console.log('🎓 Certificates Data:', certificatesData);
+
+      setExamAttempts(Array.isArray(examAttemptsData) ? examAttemptsData.length : 0);
+      setCertificatesCount(certificatesData || 0);
       setFeedback(feedbackData || []);
 
     } catch (error) {
@@ -285,10 +294,10 @@ export default function Dashboard() {
                     <XAxis dataKey="month" stroke="#888" />
                     <YAxis stroke="#888" />
                     <Tooltip />
-                    <Line 
-                      type="monotone" 
-                      dataKey="value" 
-                      stroke="#8b5cf6" 
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      stroke="#8b5cf6"
                       strokeWidth={2}
                       dot={{ fill: '#8b5cf6', r: 4 }}
                     />
@@ -325,9 +334,10 @@ export default function Dashboard() {
       )}
 
       {/* Categories, Subjects, Exam Types Grid */}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
         {/* Categories */}
-        {categories.length > 0 && (
+        {/* {categories.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -353,10 +363,10 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
-        )}
+        )} */}
 
         {/* Subjects */}
-        {subjects.length > 0 && (
+        {/* {subjects.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -382,36 +392,39 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
-        )}
+        )} */}
 
-        {/* Exam Types */}
-        {examTypes.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileCheck className="h-5 w-5 text-orange-600" />
-                Exam Types ({examTypes.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {examTypes.slice(0, 5).map((type, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-                    <span className="text-sm font-medium">{type.name || type.title}</span>
-                    <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded">
-                      {type.examCount || 0} exams
-                    </span>
-                  </div>
-                ))}
-                {examTypes.length > 5 && (
-                  <p className="text-xs text-center text-gray-500 pt-2">
-                    +{examTypes.length - 5} more types
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Exam Attempts */}
+        {/* <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="h-5 w-5 text-blue-600" />
+              Exam Attempts ({examAttempts})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center p-6">
+              <p className="text-4xl font-bold text-blue-600">{examAttempts}</p>
+              <p className="text-sm text-gray-500 mt-2">Total Attempts</p>
+            </div>
+          </CardContent>
+        </Card> */}
+
+        {/* Certificates Issued */}
+        {/* <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-green-600" />
+              Certificates ({certificatesCount})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center p-6">
+              <p className="text-4xl font-bold text-green-600">{certificatesCount}</p>
+              <p className="text-sm text-gray-500 mt-2">Total Issued</p>
+            </div>
+          </CardContent>
+        </Card> */}
       </div>
 
       {/* Recent Feedback */}
