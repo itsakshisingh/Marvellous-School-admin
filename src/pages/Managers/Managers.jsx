@@ -15,6 +15,8 @@ export default function Managers() {
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selectedManager, setSelectedManager] = useState(null);
+    const [managerTeachers, setManagerTeachers] = useState([]);
+    const [loadingTeachers, setLoadingTeachers] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -93,10 +95,28 @@ export default function Managers() {
         setShowModal(true);
     };
 
-    const handleViewManager = (manager) => {
+    const handleViewManager = async (manager) => {
+        console.log('👁️ Eye button clicked! Manager:', manager);
         setModalMode('view');
         setSelectedManager(manager);
+
+        // Open modal immediately (don't wait for API)
+        console.log('Setting showModal to true');
         setShowModal(true);
+
+        // Fetch teachers for this manager in background
+        setLoadingTeachers(true);
+        setManagerTeachers([]);
+        try {
+            const teachers = await managerAPI.getManagerTeachers(manager._id);
+            console.log('Teachers fetched:', teachers);
+            setManagerTeachers(teachers || []);
+        } catch (error) {
+            console.error('Error fetching manager teachers:', error);
+            setManagerTeachers([]);
+        } finally {
+            setLoadingTeachers(false);
+        }
     };
 
     const handleEditManager = (manager) => {
@@ -363,6 +383,39 @@ export default function Managers() {
                                 <div className="form-group">
                                     <label>Joined Date</label>
                                     <p className="font-medium">{formatDate(selectedManager?.createdAt)}</p>
+                                </div>
+
+                                {/* Teachers Section */}
+                                <div className="form-group mt-4">
+                                    <label className="flex items-center gap-2">
+                                        <UserCog className="w-4 h-4" />
+                                        Teachers Managed ({loadingTeachers ? '...' : managerTeachers.length})
+                                    </label>
+                                    {loadingTeachers ? (
+                                        <div className="py-4 text-center text-gray-500">Loading teachers...</div>
+                                    ) : managerTeachers.length === 0 ? (
+                                        <div className="py-4 text-center text-gray-500">No teachers assigned</div>
+                                    ) : (
+                                        <div className="mt-2 space-y-2">
+                                            {managerTeachers.map((teacher) => (
+                                                <div key={teacher._id} className="p-3 border rounded bg-gray-50">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="manager-avatar" style={{ width: '40px', height: '40px', fontSize: '14px' }}>
+                                                            {getInitials(teacher.name)}
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <div className="font-medium">{teacher.name}</div>
+                                                            <div className="text-xs text-gray-500">{teacher.email}</div>
+                                                            {teacher.phone && (
+                                                                <div className="text-xs text-gray-500">📞 {teacher.phone}</div>
+                                                            )}
+                                                        </div>
+                                                        <Badge className="bg-blue-100 text-blue-700">Teacher</Badge>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         ) : (

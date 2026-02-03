@@ -26,7 +26,7 @@ export default function Header({ onMenuClick, user }) {
         </Button>
 
         <div className="header-greeting">
-          <h1 className="greeting-text">Good Mornings, {user?.name || 'Admin'}</h1>
+          <h1 className="greeting-text"> {user?.name || 'Admin'}</h1>
           <p className="greeting-date">
             Exam Date: {new Date().toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}
           </p>
@@ -60,16 +60,19 @@ export default function Header({ onMenuClick, user }) {
             </div>
             <div className="avatar-more">5+</div>
           </div>
-          <button className="invite-btn">
+          <button
+            className="invite-btn"
+            onClick={() => window.open('https://www.vbspu.ac.in/en', '_blank')}
+          >
             <User className="h-4 w-4" />
             <span>Invite Students</span>
           </button>
         </div>
 
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="icon-btn logout-btn" 
+        <Button
+          variant="ghost"
+          size="icon"
+          className="icon-btn logout-btn"
           onClick={handleLogout}
           title="Logout"
         >

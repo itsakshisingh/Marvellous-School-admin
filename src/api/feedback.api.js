@@ -21,7 +21,7 @@ export const feedbackAPI = {
       console.log('Fetching feedback list...');
       const response = await api.get('/feedback/list');
       console.log('Feedback list response:', response.data);
-      
+
       if (response.data.success) {
         return response.data.data || [];
       }
@@ -30,6 +30,17 @@ export const feedbackAPI = {
       console.error('Error fetching feedback list:', error);
       const errorMessage = error.response?.data?.message || 'Failed to fetch feedback';
       throw new Error(errorMessage);
+    }
+  },
+
+  // Delete feedback (Admin only)
+  deleteFeedback: async (feedbackId) => {
+    try {
+      const response = await api.delete(`/feedback/delete/${feedbackId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting feedback:', error);
+      throw error;
     }
   }
 };

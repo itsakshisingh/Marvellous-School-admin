@@ -43,17 +43,17 @@ export default function ProfileEditRequests() {
   const calculateStats = (data) => {
     const today = new Date().toDateString();
     const thisMonth = new Date().getMonth();
-    
+
     const pending = data.filter(r => r.status === 'pending').length;
-    const approvedToday = data.filter(r => 
-      r.status === 'approved' && 
+    const approvedToday = data.filter(r =>
+      r.status === 'approved' &&
       new Date(r.reviewedAt).toDateString() === today
     ).length;
-    const rejectedToday = data.filter(r => 
-      r.status === 'rejected' && 
+    const rejectedToday = data.filter(r =>
+      r.status === 'rejected' &&
       new Date(r.reviewedAt).toDateString() === today
     ).length;
-    const totalMonth = data.filter(r => 
+    const totalMonth = data.filter(r =>
       new Date(r.createdAt).getMonth() === thisMonth
     ).length;
 
@@ -69,13 +69,27 @@ export default function ProfileEditRequests() {
   };
 
   const handleApprove = async (requestId) => {
-    if (!confirm('Are you sure you want to approve this profile edit request? The student will have 24 hours to edit their profile.')) {
+    const durationInput = prompt('Enter duration in hours for profile editing (default: 48):', '48');
+
+    if (durationInput === null) {
+      // User cancelled
+      return;
+    }
+
+    const durationInHours = parseInt(durationInput) || 48;
+
+    if (durationInHours < 1 || durationInHours > 168) {
+      alert('Duration must be between 1 and 168 hours (1 week)');
+      return;
+    }
+
+    if (!confirm(`Approve this profile edit request?\nThe student will have ${durationInHours} hours to edit their profile.`)) {
       return;
     }
 
     try {
-      await profileEditAPI.approveProfileEditRequest(requestId);
-      alert('Profile edit request approved successfully!');
+      await profileEditAPI.approveProfileEditRequest(requestId, durationInHours);
+      alert(`Profile edit request approved! Student has ${durationInHours} hours to edit.`);
       fetchProfileEditRequests();
     } catch (error) {
       console.error('Error approving request:', error);
@@ -85,7 +99,7 @@ export default function ProfileEditRequests() {
 
   const handleReject = async (requestId) => {
     const reason = prompt('Please provide a reason for rejection (optional):');
-    
+
     try {
       await profileEditAPI.rejectProfileEditRequest(requestId, reason || '');
       alert('Profile edit request rejected');
@@ -98,10 +112,10 @@ export default function ProfileEditRequests() {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric', 
-      year: 'numeric' 
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
     });
   };
 
@@ -179,29 +193,29 @@ export default function ProfileEditRequests() {
           <div className="flex items-center justify-between">
             <CardTitle>Edit Requests</CardTitle>
             <div className="flex gap-2">
-              <Button 
-                size="sm" 
+              <Button
+                size="sm"
                 variant={statusFilter === 'all' ? 'default' : 'outline'}
                 onClick={() => setStatusFilter('all')}
               >
                 All
               </Button>
-              <Button 
-                size="sm" 
+              <Button
+                size="sm"
                 variant={statusFilter === 'pending' ? 'default' : 'outline'}
                 onClick={() => setStatusFilter('pending')}
               >
                 Pending
               </Button>
-              <Button 
-                size="sm" 
+              <Button
+                size="sm"
                 variant={statusFilter === 'approved' ? 'default' : 'outline'}
                 onClick={() => setStatusFilter('approved')}
               >
                 Approved
               </Button>
-              <Button 
-                size="sm" 
+              <Button
+                size="sm"
                 variant={statusFilter === 'rejected' ? 'default' : 'outline'}
                 onClick={() => setStatusFilter('rejected')}
               >
@@ -264,8 +278,8 @@ export default function ProfileEditRequests() {
                       <td>
                         <Badge className={
                           request.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                          request.status === 'approved' ? 'bg-green-100 text-green-700' :
-                          'bg-red-100 text-red-700'
+                            request.status === 'approved' ? 'bg-green-100 text-green-700' :
+                              'bg-red-100 text-red-700'
                         }>
                           {request.status.toUpperCase()}
                         </Badge>
@@ -274,18 +288,18 @@ export default function ProfileEditRequests() {
                         <div className="action-buttons">
                           {request.status === 'pending' ? (
                             <>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
+                              <Button
+                                variant="ghost"
+                                size="sm"
                                 className="text-green-600"
                                 onClick={() => handleApprove(request._id)}
                                 title="Approve request"
                               >
                                 <CheckCircle className="w-4 h-4" />
                               </Button>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
+                              <Button
+                                variant="ghost"
+                                size="sm"
                                 className="text-red-600"
                                 onClick={() => handleReject(request._id)}
                                 title="Reject request"
@@ -294,8 +308,8 @@ export default function ProfileEditRequests() {
                               </Button>
                             </>
                           ) : (
-                            <Button 
-                              variant="ghost" 
+                            <Button
+                              variant="ghost"
                               size="sm"
                               onClick={() => alert(`Request ${request.status} on ${formatDate(request.reviewedAt || request.createdAt)}`)}
                               title="View details"

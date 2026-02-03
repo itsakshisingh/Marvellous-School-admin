@@ -53,7 +53,7 @@ export default function Parents() {
     let filtered = [...parents];
 
     if (searchTerm) {
-      filtered = filtered.filter(parent => 
+      filtered = filtered.filter(parent =>
         parent.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         parent.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         parent.phone?.includes(searchTerm)
@@ -91,7 +91,7 @@ export default function Parents() {
 
   const handleDeleteParent = async (parentId) => {
     if (!window.confirm('Are you sure you want to delete this parent?')) return;
-    
+
     try {
       await parentsAPI.deleteParent(parentId);
       fetchParents();
@@ -112,14 +112,14 @@ export default function Parents() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     try {
       if (modalMode === 'create') {
         await parentsAPI.createParent(formData);
       } else if (modalMode === 'edit') {
         await parentsAPI.updateParent(selectedParent._id, formData);
       }
-      
+
       setShowModal(false);
       fetchParents();
     } catch (error) {
@@ -215,36 +215,36 @@ export default function Parents() {
                         </div>
                       </td>
                       <td>
-                        {parent.createdAt 
-                          ? new Date(parent.createdAt).toLocaleDateString() 
+                        {parent.createdAt
+                          ? new Date(parent.createdAt).toLocaleDateString()
                           : 'N/A'}
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleLinkStudent(parent)}
                             title="Link Student"
                           >
                             <LinkIcon className="w-4 h-4 text-blue-500" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleViewParent(parent)}
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleEditParent(parent)}
                           >
                             <Edit className="w-4 h-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteParent(parent._id)}
                           >
@@ -290,19 +290,25 @@ export default function Parents() {
                   <label>Phone</label>
                   <p className="font-medium">{selectedParent?.phone}</p>
                 </div>
-                <div className="form-group">
+                {/* <div className="form-group">
                   <label>Address</label>
-                  <p className="font-medium">{selectedParent?.address || 'N/A'}</p>
-                </div>
+                  <p className="font-medium">{selectedParent?.billingAddress || selectedParent?.address || 'N/A'}</p>
+                </div> */}
                 <div className="form-group">
                   <label>Children Linked</label>
-                  <div className="mt-2 children-list">
+                  <div className="mt-2">
                     {selectedParent?.children && selectedParent.children.length > 0 ? (
-                      selectedParent.children.map((child, idx) => (
-                        <span key={idx} className="child-badge">
-                          {child.name || 'Student'}
-                        </span>
-                      ))
+                      <div className="space-y-2">
+                        {selectedParent.children.map((child, idx) => (
+                          <div key={idx} className="p-3 border rounded bg-gray-50">
+                            <div className="font-medium text-sm">{child.name || typeof child === 'string' ? `Student ID: ${child}` : 'Unknown Student'}</div>
+                            <div className="text-xs text-gray-600 mt-1">
+                              {/* <div>Email: {child.email || 'N/A'}</div>
+                              <div>ID: {child._id || child.id || child}</div> */}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     ) : (
                       <p className="text-gray-400">No children linked</p>
                     )}
@@ -372,9 +378,9 @@ export default function Parents() {
                 </div>
 
                 <div className="modal-footer">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
+                  <Button
+                    type="button"
+                    variant="outline"
                     onClick={() => setShowModal(false)}
                   >
                     Cancel

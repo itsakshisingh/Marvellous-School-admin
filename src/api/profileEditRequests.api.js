@@ -22,10 +22,13 @@ export const getAllProfileEditRequests = async (status = null) => {
 /**
  * Approve a profile edit request
  * @param {string} requestId - The ID of the request to approve
+ * @param {number} durationInHours - Duration in hours for edit window (default: 48)
  * @returns {Promise<Object>} Success message
  */
-export const approveProfileEditRequest = async (requestId) => {
-  const response = await api.put(`/admin/profile-edit-requests/${requestId}/approve`);
+export const approveProfileEditRequest = async (requestId, durationInHours = 48) => {
+  const response = await api.put(`/admin/profile-edit-requests/${requestId}/approve`, {
+    durationInHours
+  });
   return response.data;
 };
 

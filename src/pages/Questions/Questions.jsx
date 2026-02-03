@@ -514,7 +514,43 @@ export default function Questions() {
                   <select
                     required
                     value={formData.type}
-                    onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                    onChange={(e) => {
+                      const newType = e.target.value;
+                      // Set appropriate options based on type
+                      let newOptions = formData.options;
+                      if (newType === 'true_false') {
+                        newOptions = [
+                          { text: 'True' },
+                          { text: 'False' }
+                        ];
+                      } else if (newType === 'mcq_single' || newType === 'mcq_multi') {
+                        // Ensure 4 options for MCQ types
+                        if (newOptions.length !== 4) {
+                          newOptions = [
+                            { text: '' },
+                            { text: '' },
+                            { text: '' },
+                            { text: '' }
+                          ];
+                        }
+                      } else {
+                        // For other types (descriptive, numerical, fill_blank), keep 4 options available
+                        if (newOptions.length !== 4) {
+                          newOptions = [
+                            { text: '' },
+                            { text: '' },
+                            { text: '' },
+                            { text: '' }
+                          ];
+                        }
+                      }
+                      setFormData({
+                        ...formData,
+                        type: newType,
+                        options: newOptions,
+                        correctAnswer: '' // Always reset correctAnswer when type changes
+                      });
+                    }}
                     className="form-select"
                   >
                     <option value="mcq_single">MCQ Single</option>
@@ -522,6 +558,7 @@ export default function Questions() {
                     <option value="true_false">True/False</option>
                     <option value="numerical">Numerical</option>
                     <option value="descriptive">Descriptive</option>
+                    <option value="fill_blank">Fill in the Blank</option>
                   </select>
                 </div>
 
@@ -564,84 +601,101 @@ export default function Questions() {
                 </div>
               </div>
 
+              {/* Options - Available for ALL question types */}
+              <div className="form-group">
+                <label className="form-label">
+                  Options {(formData.type === 'mcq_single' || formData.type === 'mcq_multi' || formData.type === 'true_false') && '*'}
+                </label>
+                {formData.options.map((option, index) => (
+                  <input
+                    key={index}
+                    type="text"
+                    value={option.text}
+                    onChange={(e) => handleOptionChange(index, e.target.value)}
+                    className="form-input mb-2"
+                    placeholder={`Option ${String.fromCharCode(65 + index)}`}
+                    required={formData.type === 'mcq_single' || formData.type === 'mcq_multi' || formData.type === 'true_false'}
+                  />
+                ))}
+              </div>
+
               {(formData.type === 'mcq_single' || formData.type === 'mcq_multi') && (
-                <>
-                  <div className="form-group">
-                    <label className="form-label">Options *</label>
-                    {formData.options.map((option, index) => (
-                      <input
-                        key={index}
-                        type="text"
-                        value={option.text}
-                        onChange={(e) => handleOptionChange(index, e.target.value)}
-                        className="form-input mb-2"
-                        placeholder={`Option ${String.fromCharCode(65 + index)}`}
-                        required
-                      />
-                    ))}
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label">Correct Answer *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.correctAnswer}
-                      onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value })}
-                      className="form-input"
-                      placeholder="e.g., A or A,C for multiple"
-                    />
-                  </div>
-                </>
-              )}
-
-              {formData.type === 'true_false' && (
-                <div className="form-group">
-                  <label className="form-label">Correct Answer *</label>
-                  <select
-                    required
-                    value={formData.correctAnswer}
-                    onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value === 'true' })}
-                    className="form-select"
-                  >
-                    <option value="">Select Answer</option>
-                    <option value="true">True</option>
-                    <option value="false">False</option>
-                  </select>
-                </div>
-              )}
-
-              {formData.type === 'numerical' && (
                 <div className="form-group">
                   <label className="form-label">Correct Answer *</label>
                   <input
-                    type="number"
+                    type="text"
                     required
                     value={formData.correctAnswer}
-                    onChange={(e) => setFormData({ ...formData, correctAnswer: Number(e.target.value) })}
+                    onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value })}
                     className="form-input"
-                    placeholder="Enter numerical answer"
+                    placeholder="e.g., A or A,C for multiple"
                   />
                 </div>
               )}
 
-              <div className="modal-footer">
-                <Button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  variant="outline"
-                  className="btn-cancel"
+            {formData.type === 'true_false' && (
+              <div className="form-group">
+                <label className="form-label">Correct Answer *</label>
+                <select
+                  required
+                  value={formData.correctAnswer}
+                  onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value === 'true' })}
+                  className="form-select"
                 >
-                  Cancel
-                </Button>
-                <Button type="submit" className="btn-submit">
-                  {editingQuestion ? 'Update Question' : 'Create Question'}
-                </Button>
+                  <option value="">Select Answer</option>
+                  <option value="true">True</option>
+                  <option value="false">False</option>
+                </select>
               </div>
-            </form>
-          </div>
+            )}
+
+            {formData.type === 'numerical' && (
+              <div className="form-group">
+                <label className="form-label">Correct Answer *</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.correctAnswer}
+                  onChange={(e) => setFormData({ ...formData, correctAnswer: Number(e.target.value) })}
+                  className="form-input"
+                  placeholder="Enter numerical answer"
+                />
+              </div>
+            )}
+
+            {(formData.type === 'descriptive' || formData.type === 'fill_blank') && (
+              <div className="form-group">
+                <label className="form-label">Correct Answer *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.correctAnswer}
+                  onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value })}
+                  className="form-input"
+                  placeholder={formData.type === 'fill_blank' ? 'e.g., gravity' : 'e.g., photosynthesis'}
+                />
+              </div>
+            )}
+
+            <div className="modal-footer">
+              <Button
+                type="button"
+                onClick={() => setShowModal(false)}
+                variant="outline"
+                className="btn-cancel"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="btn-submit">
+                {editingQuestion ? 'Update Question' : 'Create Question'}
+              </Button>
+            </div>
+          </form>
         </div>
-      )}
-    </div>
+        </div>
+  )
+}
+    </div >
   );
 }
+

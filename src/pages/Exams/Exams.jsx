@@ -16,29 +16,29 @@ const formatDateTime = (date) => {
   try {
     // Parse the UTC date from database
     const d = new Date(date);
-    
+
     // Check if the date is valid
     if (isNaN(d.getTime())) {
       console.error('Invalid date:', date);
       return "Invalid Date";
     }
-    
+
     // Format in Indian timezone - this will show the exact local time
     const options = {
       day: '2-digit',
-      month: 'short', 
+      month: 'short',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
       timeZone: 'Asia/Kolkata'
     };
-    
+
     const formatted = d.toLocaleString('en-IN', options);
-    
+
     // Debug log to track conversion
     console.log(`UTC from DB: ${date} -> IST Display: ${formatted}`);
-    
+
     return formatted;
   } catch (error) {
     console.error('Error formatting date:', date, error);
@@ -209,7 +209,7 @@ export default function Exams() {
 
   const handleSchedule = (exam) => {
     setSelectedExam(exam);
-    
+
     // Convert UTC time from database back to local datetime-local format
     let localStartTime = '';
     if (exam.startTime) {
@@ -217,13 +217,13 @@ export default function Exams() {
       // Convert to local timezone and format for datetime-local input
       const localISOString = new Date(utcDate.getTime() - (utcDate.getTimezoneOffset() * 60000)).toISOString();
       localStartTime = localISOString.slice(0, 16); // Remove seconds and timezone part
-      
+
       console.log('=== EDIT SCHEDULE DEBUG ===');
       console.log('UTC from DB:', exam.startTime);
       console.log('UTC Date object:', utcDate);
       console.log('Local datetime-local format:', localStartTime);
     }
-    
+
     setScheduleData({
       startTime: localStartTime,
     });
@@ -257,7 +257,7 @@ export default function Exams() {
     } catch (err) {
       const errorMessage = err.response?.data?.message || `Failed to ${action} exam`;
       alert(errorMessage);
-      
+
       // If it's a levels issue, offer direct navigation
       if (errorMessage.includes('level') && !exam.isPublished) {
         if (confirm('Would you like to go to Exam Levels page to create levels for this exam?')) {
@@ -298,23 +298,23 @@ export default function Exams() {
     try {
       // Convert local datetime-local input to proper ISO string
       const localDateTime = scheduleData.startTime;
-      
+
       // Create date object from datetime-local value (this is in user's timezone)
       const localDate = new Date(localDateTime);
-      
+
       // Convert to UTC ISO string for backend storage
       const utcStartTime = localDate.toISOString();
-      
+
       console.log('=== SCHEDULE DEBUG ===');
       console.log('User input (datetime-local):', localDateTime);
       console.log('Local Date object:', localDate);
       console.log('UTC for backend:', utcStartTime);
       console.log('Expected display after save:', formatDateTime(utcStartTime));
-      
-      await examAPI.scheduleExam(selectedExam._id, { 
-        startTime: utcStartTime 
+
+      await examAPI.scheduleExam(selectedExam._id, {
+        startTime: utcStartTime
       });
-      
+
       alert('Exam scheduled!');
       setShowScheduleModal(false);
       fetchData();
@@ -351,10 +351,10 @@ export default function Exams() {
       setSelectedExam(exam);
       setLoadingResults(true);
       setShowResultModal(true);
-      
+
       const data = await resultAPI.getResultsByExam(exam._id);
       setExamResults(data);
-      
+
       // Pre-fill announcement dates if available
       if (data.exam?.resultPublishTime) {
         setResultAnnouncement({
@@ -433,7 +433,7 @@ export default function Exams() {
 
   const handleEvaluateResults = async () => {
     if (!confirm('Evaluate results for this exam? This will auto-calculate scores based on answer key.')) return;
-    
+
     try {
       await resultAPI.evaluateResults(selectedExam._id);
       alert('Results evaluated successfully!');
@@ -446,7 +446,7 @@ export default function Exams() {
 
   const handlePublishResults = async () => {
     if (!confirm('Publish results for this exam? Students will be able to see their results.')) return;
-    
+
     try {
       await resultAPI.publishResults(selectedExam._id);
       alert('Results published successfully!');
@@ -581,29 +581,29 @@ export default function Exams() {
                       <td>
                         <div className="action-buttons">
                           {/* Edit Button */}
-                          <Button size="sm" variant="ghost" onClick={() => handleEdit(exam)} title="Edit" className="flex items-center gap-1">
+                          {/* <Button size="sm" variant="ghost" onClick={() => handleEdit(exam)} title="Edit" className="flex items-center gap-1">
                             <Edit size={14} />
                             <span className="text-xs">Edit</span>
-                          </Button>
-                          
+                          </Button> */}
+
                           {/* Schedule Button */}
                           <Button size="sm" variant="ghost" onClick={() => handleSchedule(exam)} title="Schedule" className="flex items-center gap-1">
                             <Calendar size={14} />
                             <span className="text-xs">Schedule</span>
                           </Button>
-                          
+
                           {/* Level Enable/Disable Toggle */}
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
-                            onClick={() => toggleLevels(exam)} 
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => toggleLevels(exam)}
                             title={exam.levelsEnabled ? 'Disable Levels' : 'Enable Levels'}
                             className={`flex items-center gap-1 ${exam.levelsEnabled ? 'text-blue-600' : 'text-gray-600'}`}
                           >
                             <Settings size={14} />
                             <span className="text-xs">{exam.levelsEnabled ? 'Levels On' : 'Levels Off'}</span>
                           </Button>
-                          
+
                           {/* Manage Levels (only when levels enabled) */}
                           {exam.levelsEnabled && (
                             <Button size="sm" variant="outline" onClick={() => navigate(`/admin/exam-levels?examId=${exam._id}`)} title="Manage Levels" className="flex items-center gap-1">
@@ -611,26 +611,25 @@ export default function Exams() {
                               <span className="text-xs">Manage</span>
                             </Button>
                           )}
-                          
+
                           {/* Publish/Unpublish Button */}
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => togglePublish(exam)}
                             title={
-                              exam.isPublished 
-                                ? 'Unpublish' 
+                              exam.isPublished
+                                ? 'Unpublish'
                                 : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
                                   ? 'Cannot publish - Missing levels'
                                   : 'Publish'
                             }
-                            className={`flex items-center gap-1 ${
-                              exam.isPublished 
-                                ? 'text-yellow-600' 
+                            className={`flex items-center gap-1 ${exam.isPublished
+                                ? 'text-yellow-600'
                                 : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
                                   ? 'text-orange-600'
                                   : 'text-green-600'
-                            }`}
+                              }`}
                           >
                             {exam.isPublished ? (
                               <>
@@ -649,7 +648,7 @@ export default function Exams() {
                               </>
                             )}
                           </Button>
-                          
+
                           {/* Delete Button */}
                           <Button size="sm" variant="ghost" onClick={() => handleDelete(exam._id)} title="Delete" className="flex items-center gap-1 text-red-600">
                             <Trash2 size={14} />
@@ -832,13 +831,13 @@ export default function Exams() {
       {/* Result Management Modal */}
       {showResultModal && selectedExam && (
         <div className="modal-overlay" onClick={() => setShowResultModal(false)}>
-          <div className="modal-content" style={{maxWidth: '900px'}} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content" style={{ maxWidth: '900px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">Manage Results - {selectedExam.title}</h2>
               <button onClick={() => setShowResultModal(false)} className="modal-close">×</button>
             </div>
-            
-            <div className="modal-body" style={{maxHeight: '70vh', overflowY: 'auto'}}>
+
+            <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
               {loadingResults ? (
                 <div className="py-8 text-center">Loading results...</div>
               ) : (

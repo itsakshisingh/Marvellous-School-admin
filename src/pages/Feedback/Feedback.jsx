@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Star, MessageCircle, ThumbsUp, Send, Plus, User } from 'lucide-react';
+import { Star, MessageCircle, ThumbsUp, Send, Plus, User, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -127,6 +127,21 @@ export default function Feedback() {
 
   const handleStarClick = (rating) => {
     setFeedbackForm(prev => ({ ...prev, rating }));
+  };
+
+  const handleDeleteFeedback = async (feedbackId) => {
+    if (!window.confirm('Are you sure you want to delete this feedback?')) {
+      return;
+    }
+
+    try {
+      await feedbackAPI.deleteFeedback(feedbackId);
+      alert('Feedback deleted successfully!');
+      fetchFeedbackList();
+    } catch (error) {
+      console.error('Error deleting feedback:', error);
+      alert('Failed to delete feedback');
+    }
   };
 
   const renderStars = (rating, interactive = false) => {
@@ -293,9 +308,22 @@ export default function Feedback() {
                         <div className="feedback-date">{formatDate(feedback.createdAt)}</div>
                       </div>
                     </div>
-                    <div className="feedback-rating">
-                      {renderStars(feedback.rating)}
-                      <span className="ml-2 text-sm text-gray-600">({feedback.rating}/5)</span>
+                    <div className="flex items-center gap-3">
+                      <div className="feedback-rating">
+                        {renderStars(feedback.rating)}
+                        <span className="ml-2 text-sm text-gray-600">({feedback.rating}/5)</span>
+                      </div>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteFeedback(feedback._id)}
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          title="Delete feedback"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                   <p className="feedback-text">{feedback.message}</p>

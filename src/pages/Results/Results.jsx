@@ -11,12 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { 
-  getAllResults, 
+import {
+  getAllResults,
   getAllExamsWithResults,
-  getResultsByExam, 
-  evaluateResults, 
-  publishResults, 
+  getResultsByExam,
+  evaluateResults,
+  publishResults,
   getAnalytics,
   announceResult,
   uploadResultFile,
@@ -32,6 +32,8 @@ export default function Results() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all, published, pending
   const [selectedExam, setSelectedExam] = useState(null);
+  const [selectedExamFilter, setSelectedExamFilter] = useState(''); // For exam dropdown filter
+  const [filteredExamResults, setFilteredExamResults] = useState(null); // Complete exam results data
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showManageModal, setShowManageModal] = useState(false);
   const [examResultsData, setExamResultsData] = useState(null);
@@ -72,18 +74,18 @@ export default function Results() {
       console.log('Analytics Data:', analyticsData);
 
       // Use exams with results if available, otherwise use all exams
-      let examsToShow = examsWithResultsData && examsWithResultsData.length > 0 
-        ? examsWithResultsData 
+      let examsToShow = examsWithResultsData && examsWithResultsData.length > 0
+        ? examsWithResultsData
         : allExamsData.map(exam => ({
-            _id: exam._id,
-            title: exam.title,
-            resultPublishTime: exam.resultPublishTime,
-            showInstantResult: exam.showInstantResult,
-            resultsCount: 0,
-            attemptsCount: 0,
-            publishedCount: 0,
-            isPending: true
-          }));
+          _id: exam._id,
+          title: exam.title,
+          resultPublishTime: exam.resultPublishTime,
+          showInstantResult: exam.showInstantResult,
+          resultsCount: 0,
+          attemptsCount: 0,
+          publishedCount: 0,
+          isPending: true
+        }));
 
       console.log('Final Exams to Show:', examsToShow);
       setExams(examsToShow);
@@ -101,7 +103,7 @@ export default function Results() {
       setSelectedExam(exam);
       setLoadingResults(true);
       setShowDetailsModal(true);
-      
+
       const data = await getResultsByExam(exam._id);
       setExamResultsData(data);
     } catch (error) {
@@ -117,10 +119,10 @@ export default function Results() {
       setSelectedExam(exam);
       setLoadingResults(true);
       setShowManageModal(true);
-      
+
       const data = await getResultsByExam(exam._id);
       setExamResultsData(data);
-      
+
       // Pre-fill announcement dates if available
       if (data.exam?.resultPublishTime) {
         setResultAnnouncement({
@@ -138,7 +140,7 @@ export default function Results() {
 
   const handleEvaluate = async (examId) => {
     if (!confirm('Are you sure you want to evaluate results for this exam?')) return;
-    
+
     try {
       setLoadingAction(true);
       await evaluateResults(examId);
@@ -154,7 +156,7 @@ export default function Results() {
 
   const handlePublishResults = async (examId) => {
     if (!confirm('Are you sure you want to publish results for this exam? This action cannot be undone.')) return;
-    
+
     try {
       setLoadingAction(true);
       await publishResults(examId);
@@ -238,9 +240,33 @@ export default function Results() {
     }
   };
 
+  const handleExamFilterChange = async (examId) => {
+    setSelectedExamFilter(examId);
+
+    if (!examId) {
+      // If "All Exams" selected, clear filter
+      setFilteredExamResults(null);
+      return;
+    }
+
+    try {
+      setLoadingResults(true);
+      // Call API to get results for this specific exam
+      const data = await getResultsByExam(examId);
+      console.log('Filtered exam results for exam:', examId, data);
+      // Store the complete response (exam, totalAttempts, totalParticipants, studentResults)
+      setFilteredExamResults(data);
+    } catch (error) {
+      console.error('Failed to fetch exam results:', error);
+      setFilteredExamResults(null);
+    } finally {
+      setLoadingResults(false);
+    }
+  };
+
   const handleEvaluateResults = async (examId) => {
     if (!confirm('Are you sure you want to evaluate results for this exam?')) return;
-    
+
     try {
       setLoadingAction(true);
       await evaluateResults(examId);
@@ -272,7 +298,7 @@ export default function Results() {
   const filteredExams = exams.filter(exam => {
     const stats = getExamStats(exam._id);
     if (!stats) return false;
-    
+
     if (filter === 'published') return !stats.isPending;
     if (filter === 'pending') return stats.isPending;
     return true;
@@ -341,152 +367,234 @@ export default function Results() {
       )}
 
       {/* Filters */}
-      <div className="filters">
-        <button
-          className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
-          onClick={() => setFilter('all')}
-        >
-          All Results
-        </button>
-        <button
-          className={`filter-btn ${filter === 'published' ? 'active' : ''}`}
-          onClick={() => setFilter('published')}
-        >
-          Published
-        </button>
-        <button
-          className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
-          onClick={() => setFilter('pending')}
-        >
-          Pending
-        </button>
+      <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', marginBottom: '1.5rem', alignItems: 'flex-end' }}>
+        {/* Exam Dropdown Filter */}
+        <div style={{ flex: '1', minWidth: '250px' }}>
+          <label style={{ display: 'block', fontWeight: '600', marginBottom: '0.5rem', color: '#374151', fontSize: '0.875rem' }}>
+            Filter by Exam:
+          </label>
+          <select
+            value={selectedExamFilter}
+            onChange={(e) => handleExamFilterChange(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '0.625rem 0.75rem',
+              border: '1px solid #d1d5db',
+              borderRadius: '8px',
+              fontSize: '0.875rem',
+              backgroundColor: 'white',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="">All Exams</option>
+            {exams.map((exam) => (
+              <option key={exam._id} value={exam._id}>
+                {exam.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Status Filter Buttons */}
+        <div className="filters" style={{ display: 'flex', gap: '0.5rem' }}>
+          <button
+            className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+            onClick={() => setFilter('all')}
+          >
+            All Results
+          </button>
+          <button
+            className={`filter-btn ${filter === 'published' ? 'active' : ''}`}
+            onClick={() => setFilter('published')}
+          >
+            Published
+          </button>
+          <button
+            className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
+            onClick={() => setFilter('pending')}
+          >
+            Pending
+          </button>
+          <button
+            className="filter-btn"
+            onClick={fetchData}
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Results Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Exam Results</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="table-container">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Exam Name</th>
-                  <th>Total Students</th>
-                  <th>Passed</th>
-                  <th>Average Score</th>
-                  <th>Top Scorer</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredExams.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="text-center py-8 text-gray-500">
-                      No results found
-                    </td>
-                  </tr>
-                ) : (
-                  filteredExams.map((exam) => {
-                    const stats = getExamStats(exam._id);
-                    if (!stats) return null;
 
-                    return (
-                      <tr key={exam._id}>
-                        <td className="font-medium">{exam.title}</td>
-                        <td>{stats.totalStudents}</td>
-                        <td>
-                          <span className="text-green-600 font-medium">
-                            {stats.passed} ({((stats.passed / stats.totalStudents) * 100).toFixed(0)}%)
-                          </span>
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <div className="score-bar">
-                              <div className="score-fill" style={{ width: `${stats.avgScore}%` }}></div>
-                            </div>
-                            <span className="font-medium">{stats.avgScore}%</span>
-                          </div>
-                        </td>
-                        <td>
-                          {stats.topScorer ? (
-                            <div className="top-scorer">
-                              <Trophy className="w-4 h-4 text-yellow-500" />
-                              <span>
-                                {stats.topScorer.user?.name || 'Unknown'} ({stats.topScorer.score || 0})
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-gray-400">N/A</span>
-                          )}
-                        </td>
-                        <td>
-                          {stats.isPending ? (
-                            <Badge className="bg-yellow-100 text-yellow-700">
-                              <Clock className="w-3 h-3 mr-1" />
-                              Pending
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-green-100 text-green-700">
-                              <CheckCircle className="w-3 h-3 mr-1" />
-                              Published
-                            </Badge>
-                          )}
-                        </td>
-                        <td>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleViewDetails(exam)}
-                              title="View Details"
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleManageResults(exam)}
-                              title="Manage Results"
-                              className="text-purple-600"
-                            >
-                              <FileText className="w-4 h-4" />
-                            </Button>
-                            {stats.isPending && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleEvaluateResults(exam._id)}
-                                  disabled={loadingAction}
-                                  title="Evaluate"
-                                >
-                                  Evaluate
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  onClick={() => handlePublishResults(exam._id)}
-                                  disabled={loadingAction}
-                                  title="Publish"
-                                  className="bg-green-600 hover:bg-green-700 text-white"
-                                >
-                                  Publish
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
+      {/* Filtered Exam Results Display */}
+      {loadingResults ? (
+        <Card>
+          <CardContent className="p-12 text-center">
+            <div className="animate-spin w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading exam results...</p>
+          </CardContent>
+        </Card>
+      ) : filteredExamResults ? (
+        <div className="space-y-6">
+          {/* Exam Info Card */}
+          <Card>
+            <CardHeader className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-2xl">{filteredExamResults.exam?.title}</CardTitle>
+                  <p className="text-purple-100 mt-1">
+                    Started: {new Date(filteredExamResults.exam?.startTime).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold">{filteredExamResults.exam?.totalQuestions}</div>
+                  <div className="text-sm text-purple-100">Total Questions</div>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                  <div className="text-2xl font-bold text-blue-600">{filteredExamResults.totalAttempts}</div>
+                  <div className="text-sm text-gray-600 mt-1">Total Attempts</div>
+                </div>
+                <div className="text-center p-4 bg-green-50 rounded-lg">
+                  <div className="text-2xl font-bold text-green-600">{filteredExamResults.totalParticipants}</div>
+                  <div className="text-sm text-gray-600 mt-1">Participants</div>
+                </div>
+                <div className="text-center p-4 bg-purple-50 rounded-lg">
+                  <div className="text-2xl font-bold text-purple-600">
+                    {filteredExamResults.studentResults?.length || 0}
+                  </div>
+                  <div className="text-sm text-gray-600 mt-1">Results</div>
+                </div>
+                <div className="text-center p-4 bg-orange-50 rounded-lg">
+                  <div className="text-sm font-semibold text-orange-600">
+                    {filteredExamResults.exam?.showInstantResult ? 'Instant Result' : 'Scheduled Result'}
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">Result Type</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Student Results Table */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Student Results ({filteredExamResults.studentResults?.length || 0})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!filteredExamResults.studentResults || filteredExamResults.studentResults.length === 0 ? (
+                <div className="text-center py-12 text-gray-500">
+                  <AlertCircle className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                  <p>No student has attempted this exam yet</p>
+                </div>
+              ) : (
+                <div className="table-container">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Rank</th>
+                        <th>Student</th>
+                        <th>Score</th>
+                        <th>Accuracy</th>
+                        <th>Correct</th>
+                        <th>Wrong</th>
+                        <th>Attempted</th>
+                        <th>Time Taken</th>
+                        <th>Submitted At</th>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                    </thead>
+                    <tbody>
+                      {filteredExamResults.studentResults.map((result, index) => (
+                        <tr key={result.attemptId}>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              {result.summary.rank === 1 && <Trophy className="w-5 h-5 text-yellow-500" />}
+                              <span className="font-semibold">#{result.summary.rank}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <div>
+                              <div className="font-medium">{result.student?.name || 'N/A'}</div>
+                              <div className="text-xs text-gray-500">{result.student?.email || 'N/A'}</div>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="font-bold text-lg">
+                              {result.summary.score || 0} / {result.summary.totalMarks || 0}
+                            </div>
+                          </td>
+                          <td>
+                            <Badge className={`${result.summary.accuracy >= 75 ? 'bg-green-100 text-green-700' :
+                                result.summary.accuracy >= 50 ? 'bg-yellow-100 text-yellow-700' :
+                                  'bg-red-100 text-red-700'
+                              }`}>
+                              {result.summary.accuracy?.toFixed(1) || 0}%
+                            </Badge>
+                          </td>
+                          <td>
+                            <span className="text-green-600 font-semibold">
+                              ✓ {result.summary.correctCount || 0}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="text-red-600 font-semibold">
+                              ✗ {result.summary.wrongCount || 0}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="text-sm">
+                              <div>{result.summary.attemptedQuestions || 0} / {result.summary.totalQuestions || 0}</div>
+                              <div className="text-xs text-gray-500">
+                                {result.summary.unattemptedQuestions || 0} skipped
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="flex items-center gap-1">
+                              <Clock className="w-4 h-4 text-gray-400" />
+                              <span>{Math.floor((result.summary.totalTimeTaken || 0) / 60)}m {(result.summary.totalTimeTaken || 0) % 60}s</span>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="text-sm">
+                              {new Date(result.summary.submittedAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="p-12 text-center">
+            <BarChart3 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">Select an Exam to View Results</h3>
+            <p className="text-gray-500">Choose an exam from the dropdown above to see detailed results</p>
+          </CardContent>
+        </Card>
+      )}
+
+
+      {/* Results Table - REMOVED as per user request */}
+      {/* The table that displayed exam results has been removed */}
+
 
       {/* Details Modal */}
       <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
@@ -497,7 +605,7 @@ export default function Results() {
               Detailed results for all students who attempted this exam
             </DialogDescription>
           </DialogHeader>
-          
+
           {loadingResults ? (
             <div className="text-center py-8">Loading results...</div>
           ) : (
@@ -562,7 +670,7 @@ export default function Results() {
               Announce, upload, and manage exam results
             </DialogDescription>
           </DialogHeader>
-          
+
           {loadingResults ? (
             <div className="text-center py-8">Loading...</div>
           ) : (
@@ -822,6 +930,6 @@ export default function Results() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </div >
   );
 }

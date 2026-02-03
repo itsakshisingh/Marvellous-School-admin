@@ -34,7 +34,7 @@ export default function ExamPurchases() {
       console.log('Fetching exam purchases...');
       const data = await examPurchaseAPI.getAllPurchases();
       console.log('Purchases data:', data);
-      
+
       setPurchases(data);
       calculateStats(data);
     } catch (error) {
@@ -75,7 +75,7 @@ export default function ExamPurchases() {
 
     // Filter by search query
     if (searchQuery.trim()) {
-      filtered = filtered.filter(purchase => 
+      filtered = filtered.filter(purchase =>
         purchase.student?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         purchase.exam?.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         purchase.paymentId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -112,7 +112,7 @@ export default function ExamPurchases() {
   const getStatusBadge = (transaction) => {
     const status = transaction.paymentStatus?.toLowerCase() || 'pending';
     const isPaid = transaction.isPaid;
-    
+
     const statusConfig = {
       success: { class: 'bg-green-100 text-green-700', text: 'Success' },
       completed: { class: 'bg-green-100 text-green-700', text: 'Completed' },
@@ -138,6 +138,151 @@ export default function ExamPurchases() {
     );
   };
 
+  //   const handleDownloadReceipt = (purchase) => {
+  //     const studentName = purchase.student?.name || 'Unknown';
+  //     const studentEmail = purchase.student?.email || 'N/A';
+  //     const examTitle = purchase.exam?.title || 'Unknown';
+  //     const examFee = formatCurrency(purchase.exam?.fee || 0);
+  //     const amountPaid = purchase.amount === 0 ? 'FREE' : formatCurrency(purchase.amount);
+  //     const receiptDate = formatDate(purchase.createdAt);
+
+  //     // Generate professional receipt
+  //     const receiptText = `
+  // ╔════════════════════════════════════════════════════════════════╗
+  // ║                    EXAM PURCHASE RECEIPT                       ║
+  // ╚════════════════════════════════════════════════════════════════╝
+
+  //   Receipt ID: ${purchase._id}
+  //   Date: ${receiptDate}
+
+  // ┌────────────────────────────────────────────────────────────────┐
+  // │ STUDENT INFORMATION                                            │
+  // └────────────────────────────────────────────────────────────────┘
+
+  //   Name:          ${studentName}
+  //   Email:         ${studentEmail}
+
+  // ┌────────────────────────────────────────────────────────────────┐
+  // │ EXAM DETAILS                                                   │
+  // └────────────────────────────────────────────────────────────────┘
+
+  //   Exam Name:     ${examTitle}
+  //   Exam Fee:      ${examFee}
+
+  // ┌────────────────────────────────────────────────────────────────┐
+  // │ PAYMENT INFORMATION                                            │
+  // └────────────────────────────────────────────────────────────────┘
+
+  //   Amount Paid:   ${amountPaid}
+  //   Payment ID:    ${purchase.paymentId || 'N/A'}
+  //   Order ID:      ${purchase.orderId || 'N/A'}
+  //   Status:        ${purchase.paymentStatus?.toUpperCase() || 'N/A'}
+  //   Payment Made:  ${purchase.isPaid ? 'Yes ✓' : 'No ✗'}
+
+  // ────────────────────────────────────────────────────────────────────
+
+  //   Thank you for your purchase!
+
+  //   For any queries, please contact support.
+
+  // ════════════════════════════════════════════════════════════════════
+  // `;
+
+  //     // Create blob and download
+  //     const blob = new Blob([receiptText], { type: 'text/plain;charset=utf-8' });
+  //     const url = window.URL.createObjectURL(blob);
+  //     const a = document.createElement('a');
+  //     a.href = url;
+  //     a.download = `Receipt_${studentName.replace(/\s+/g, '_')}_${purchase._id.slice(-8)}.txt`;
+  //     document.body.appendChild(a);
+  //     a.click();
+  //     document.body.removeChild(a);
+  //     window.URL.revokeObjectURL(url);
+  //   };
+
+
+  const handleDownloadReceipt = (purchase) => {
+    // Debug: Log the purchase object to see what data we have
+    console.log('Purchase object:', purchase);
+    console.log('Student data:', purchase.student);
+    console.log('Student name:', purchase.student?.name);
+    console.log('Student email:', purchase.student?.email);
+
+    const studentName = purchase.student?.name || 'Unknown';
+    const studentEmail = purchase.student?.email || 'N/A';
+    const examTitle = purchase.exam?.title || 'Unknown';
+    const examFee = formatCurrency(purchase.exam?.fee || 0);
+    const amountPaid =
+      purchase.amount === 0 ? 'FREE' : formatCurrency(purchase.amount);
+    const receiptDate = formatDate(purchase.createdAt);
+
+    const receiptText = `
+============================================================
+                  VEER BAHADUR SINGH
+             PURVANCHAL UNIVERSITY, JAUNPUR
+============================================================
+                       EXAM PAYMENT SLIP
+============================================================
+
+Address          : University Campus, Jaunpur (UP)
+Phone            : +91-XXXXXXXXXX
+Website          : www.vbspu.ac.in
+Email            : support@vbspu.ac.in
+
+------------------------------------------------------------
+                  STUDENT INFORMATION
+------------------------------------------------------------
+Name             : ${studentName}
+Email            : ${studentEmail}
+Receipt ID       : ${purchase._id}
+Payment Date     : ${receiptDate}
+
+------------------------------------------------------------
+                  EXAM PAYMENT DETAILS
+------------------------------------------------------------
+Exam Name        : ${examTitle}
+Exam Fee         : ${examFee}
+Payment Mode     : Online
+Payment Status   : ${purchase.paymentStatus?.toUpperCase() || 'N/A'}
+
+------------------------------------------------------------
+                  CALCULATION SUMMARY
+------------------------------------------------------------
+Exam Fee         : ${examFee}
+Discount         : ₹0.00
+Tax / GST        : ₹0.00
+------------------------------------------------------------
+TOTAL PAID       : ${amountPaid}
+
+------------------------------------------------------------
+Declaration:
+This is a system-generated payment slip.
+No signature is required.
+------------------------------------------------------------
+
+Prepared By      : Exam System
+Received By      : Student
+
+============================================================
+`;
+
+    const blob = new Blob([receiptText], {
+      type: 'text/plain;charset=utf-8',
+    });
+
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Exam_Payment_Slip_${studentName.replace(/\s+/g, '_')}_${purchase._id.slice(-8)}.txt`;
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
+
+
   if (loading) {
     return (
       <div className="exam-purchases-page">
@@ -156,10 +301,10 @@ export default function ExamPurchases() {
           <p className="page-description">View and manage student exam purchases and transactions</p>
         </div>
         <div className="page-actions">
-          <Button onClick={fetchPurchases} variant="outline">
+          {/* <Button onClick={fetchPurchases} variant="outline">
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -228,7 +373,7 @@ export default function ExamPurchases() {
                 <option value="pending">Pending</option>
                 <option value="failed">Failed</option>
               </select>
-              
+
               {/* Search */}
               <div className="relative">
                 <Search className="absolute w-4 h-4 text-gray-400 transform -translate-y-1/2 left-3 top-1/2" />
@@ -248,9 +393,9 @@ export default function ExamPurchases() {
               <ShoppingCart className="w-12 h-12 mx-auto mb-3 text-gray-400" />
               <p>No purchases found</p>
               {searchQuery && (
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setSearchQuery('')}
                   className="mt-2"
                 >
@@ -266,8 +411,6 @@ export default function ExamPurchases() {
                     <th>STUDENT</th>
                     <th>EXAM</th>
                     <th>AMOUNT</th>
-                    <th>PAYMENT ID</th>
-                    <th>ORDER ID</th>
                     <th>PURCHASE DATE</th>
                     <th>STATUS</th>
                     <th>ACTIONS</th>
@@ -304,16 +447,7 @@ export default function ExamPurchases() {
                           )}
                         </div>
                       </td>
-                      <td>
-                        <div className="px-2 py-1 font-mono text-xs bg-gray-100 rounded">
-                          {purchase.paymentId || 'N/A'}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="px-2 py-1 font-mono text-xs bg-gray-100 rounded">
-                          {purchase.orderId || 'N/A'}
-                        </div>
-                      </td>
+
                       <td>
                         <div className="flex items-center gap-1 text-sm">
                           <Calendar className="w-3 h-3 text-gray-400" />
@@ -325,22 +459,22 @@ export default function ExamPurchases() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => alert(`Purchase Details:\\n\\nStudent: ${purchase.student?.name}\\nExam: ${purchase.exam?.title}\\nAmount: ${formatCurrency(purchase.amount)}\\nPayment ID: ${purchase.paymentId || 'N/A'}\\nOrder ID: ${purchase.orderId || 'N/A'}\\nDate: ${formatDate(purchase.createdAt)}\\nStatus: ${purchase.paymentStatus}\\nPaid: ${purchase.isPaid ? 'Yes' : 'No'}`)}
                             title="View purchase details"
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          {/* <Button
+                            variant="ghost"
                             size="sm"
-                            onClick={() => console.log('Download receipt for', purchase._id)}
+                            onClick={() => handleDownloadReceipt(purchase)}
                             title="Download receipt"
                           >
                             <Download className="w-4 h-4" />
-                          </Button>
+                          </Button> */}
                         </div>
                       </td>
                     </tr>

@@ -54,11 +54,23 @@ export const deleteManager = async (id) => {
     return response.data;
 };
 
+/**
+ * Get all teachers under a specific manager
+ * @param {string} managerId - Manager ID
+ * @returns {Promise<Array>} List of teachers
+ */
+export const getManagerTeachers = async (managerId) => {
+    const response = await api.get(`/admin/managers/${managerId}/teachers`);
+    // Response structure: { manager, teacherCount, teachers }
+    return response.data?.teachers || [];
+};
+
 export const managerAPI = {
     registerManager,
     getAllManagers,
     updateManager,
     deleteManager,
+    getManagerTeachers,
 };
 
 export default managerAPI;
