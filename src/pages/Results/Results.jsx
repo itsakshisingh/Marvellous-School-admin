@@ -79,12 +79,18 @@ export default function Results() {
         : allExamsData.map(exam => ({
           _id: exam._id,
           title: exam.title,
+          category: exam.category,
+          subCategory: exam.subCategory,
+          subject: exam.subject,
+          duration: exam.duration,
+          totalMarks: exam.totalMarks,
+          startTime: exam.startTime,
           resultPublishTime: exam.resultPublishTime,
           showInstantResult: exam.showInstantResult,
-          resultsCount: 0,
-          attemptsCount: 0,
-          publishedCount: 0,
-          isPending: true
+          resultsCount: exam.resultsCount || 0,
+          attemptsCount: exam.attemptsCount || 0,
+          publishedCount: exam.publishedCount || 0,
+          isPending: exam.isPending !== false
         }));
 
       console.log('Final Exams to Show:', examsToShow);
@@ -594,6 +600,92 @@ export default function Results() {
 
       {/* Results Table - REMOVED as per user request */}
       {/* The table that displayed exam results has been removed */}
+
+      {/* Exams List with Results Count */}
+      {!selectedExamFilter && (
+        <Card>
+          <CardHeader>
+            <CardTitle>All Exams with Results</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Exam Title</th>
+                    <th>Category</th>
+                    <th>Duration</th>
+                    <th>Total Marks</th>
+                    <th>Attempts</th>
+                    <th>Results</th>
+                    <th>Published</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredExams.length === 0 ? (
+                    <tr className="empty-row">
+                      <td colSpan="9">No exams found</td>
+                    </tr>
+                  ) : (
+                    filteredExams.map(exam => (
+                      <tr key={exam._id}>
+                        <td className="font-medium">{exam.title}</td>
+                        <td className="text-sm">{exam.category?.name || 'N/A'}</td>
+                        <td className="text-sm">{exam.duration || 0} min</td>
+                        <td className="text-sm">{exam.totalMarks || 0}</td>
+                        <td>
+                          <Badge className="bg-blue-100 text-blue-700">
+                            {exam.attemptsCount || 0}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge className="bg-green-100 text-green-700">
+                            {exam.resultsCount || 0}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge className="bg-purple-100 text-purple-700">
+                            {exam.publishedCount || 0}
+                          </Badge>
+                        </td>
+                        <td>
+                          {exam.isPending ? (
+                            <Badge className="bg-yellow-100 text-yellow-700">Pending</Badge>
+                          ) : (
+                            <Badge className="bg-green-100 text-green-700">Published</Badge>
+                          )}
+                        </td>
+                        <td>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleExamFilterChange(exam._id)}
+                              title="View Results"
+                            >
+                              <Eye size={16} />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleManageResults(exam)}
+                              title="Manage Results"
+                            >
+                              <FileText size={16} />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
 
       {/* Details Modal */}

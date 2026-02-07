@@ -207,13 +207,13 @@ export default function AssignQuestionsModal({ open, level, onClose, onSubmit })
                       type="checkbox"
                       checked={selected.includes(question._id)}
                       onChange={() => toggleQuestion(question._id)}
-                      className="mt-1"
+                      className="mt-1 flex-shrink-0"
                     />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900 mb-1">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 mb-2">
                         {question.questionText}
                       </p>
-                      <div className="flex gap-2 flex-wrap">
+                      <div className="flex gap-2 flex-wrap mb-2">
                         {question.category?.name && (
                           <Badge variant="secondary" className="text-xs">
                             {question.category.name}
@@ -229,6 +229,20 @@ export default function AssignQuestionsModal({ open, level, onClose, onSubmit })
                             {question.subject.name}
                           </Badge>
                         )}
+                      </div>
+                      <div className="flex gap-2 flex-wrap">
+                        <Badge className="text-xs bg-blue-100 text-blue-700">
+                          {question.difficulty || 'N/A'}
+                        </Badge>
+                        <Badge className="text-xs bg-green-100 text-green-700">
+                          {question.marks || 0} marks
+                        </Badge>
+                        <Badge className="text-xs bg-orange-100 text-orange-700">
+                          ⏱️ {question.timeLimit || 0}s
+                        </Badge>
+                        <Badge className="text-xs bg-gray-100 text-gray-700">
+                          {question.type || 'N/A'}
+                        </Badge>
                       </div>
                     </div>
                   </label>

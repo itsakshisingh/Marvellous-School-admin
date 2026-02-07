@@ -223,18 +223,39 @@ export default function ExamLevels() {
                         <p className="text-xs font-semibold text-gray-500 uppercase mb-2">
                           Assigned Questions:
                         </p>
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           {level.questions.map((question, index) => (
                             <div
                               key={question._id || index}
-                              className="question-item"
+                              className="p-3 bg-gray-50 rounded-lg border border-gray-200"
                             >
-                              <span className="question-number">{index + 1}.</span>
-                              <span className="question-text">
-                                {typeof question === 'string'
-                                  ? question
-                                  : question.questionText || 'Question'}
-                              </span>
+                              <div className="flex items-start gap-2 mb-2">
+                                <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-purple-100 text-purple-700 rounded-full text-xs font-semibold">
+                                  {index + 1}
+                                </span>
+                                <span className="text-sm text-gray-800 flex-1">
+                                  {typeof question === 'string'
+                                    ? question
+                                    : question.questionText || 'Question'}
+                                </span>
+                              </div>
+                              
+                              {typeof question === 'object' && question.questionText && (
+                                <div className="flex flex-wrap gap-2 mt-2 ml-8">
+                                  <Badge className="text-xs bg-blue-100 text-blue-700">
+                                    {question.difficulty || 'N/A'}
+                                  </Badge>
+                                  <Badge className="text-xs bg-green-100 text-green-700">
+                                    {question.marks || 0} marks
+                                  </Badge>
+                                  <Badge className="text-xs bg-orange-100 text-orange-700">
+                                    ⏱️ {question.timeLimit || 0}s
+                                  </Badge>
+                                  <Badge className="text-xs bg-gray-100 text-gray-700">
+                                    {question.type || 'N/A'}
+                                  </Badge>
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>

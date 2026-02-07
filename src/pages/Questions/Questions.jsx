@@ -7,6 +7,8 @@ import * as questionAPI from '@/api/question.api';
 import * as categoryAPI from '@/api/category.api';
 import * as subCategoryAPI from '@/api/subCategory.api';
 import * as subjectAPI from '@/api/subject.api';
+import { getPhotoUrl } from '@/lib/utils';
+import MDEditor from '@uiw/react-md-editor';
 import './Questions.css';
 
 export default function Questions() {
@@ -41,6 +43,7 @@ export default function Questions() {
     category: '',
     subCategory: '',
     subject: '',
+    file: null,
   });
 
   useEffect(() => {
@@ -99,11 +102,32 @@ export default function Questions() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // Create FormData for multipart/form-data (file upload)
+      const formDataToSend = new FormData();
+      
+      // Append all fields
+      formDataToSend.append('questionText', formData.questionText);
+      formDataToSend.append('type', formData.type);
+      formDataToSend.append('options', JSON.stringify(formData.options));
+      formDataToSend.append('correctAnswer', formData.correctAnswer);
+      formDataToSend.append('marks', formData.marks);
+      formDataToSend.append('negativeMarks', formData.negativeMarks);
+      formDataToSend.append('timeLimit', formData.timeLimit);
+      formDataToSend.append('difficulty', formData.difficulty);
+      formDataToSend.append('category', formData.category);
+      formDataToSend.append('subCategory', formData.subCategory);
+      formDataToSend.append('subject', formData.subject);
+      
+      // Append file if selected
+      if (formData.file) {
+        formDataToSend.append('file', formData.file);
+      }
+      
       if (editingQuestion) {
-        await questionAPI.updateQuestion(editingQuestion._id, formData);
+        await questionAPI.updateQuestion(editingQuestion._id, formDataToSend);
         alert('Question updated successfully!');
       } else {
-        await questionAPI.createQuestion(formData);
+        await questionAPI.createQuestion(formDataToSend);
         alert('Question created successfully!');
       }
       setShowModal(false);
@@ -163,6 +187,7 @@ export default function Questions() {
       category: question.category?._id || question.category,
       subCategory: question.subCategory?._id || question.subCategory,
       subject: question.subject?._id || question.subject,
+      file: null,
     });
     setShowModal(true);
   };
@@ -191,6 +216,7 @@ export default function Questions() {
       category: '',
       subCategory: '',
       subject: '',
+      file: null,
     });
     setEditingQuestion(null);
   };
@@ -357,10 +383,12 @@ export default function Questions() {
               <thead>
                 <tr>
                   <th>Question</th>
+                  <th>Image</th>
                   <th>Type</th>
                   <th>Subject</th>
                   <th>Difficulty</th>
                   <th>Marks</th>
+                  <th>Time Limit</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -368,7 +396,7 @@ export default function Questions() {
               <tbody>
                 {filteredQuestions.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="empty-row">
+                    <td colSpan="9" className="empty-row">
                       <FileText className="w-12 h-12 text-gray-300 mx-auto mb-2" />
                       <p className="text-gray-500">No questions found</p>
                     </td>
@@ -382,10 +410,25 @@ export default function Questions() {
                           <span>{question.questionText.substring(0, 60)}...</span>
                         </div>
                       </td>
+                      <td>
+                        {question.questionImage ? (
+                          <img
+                            src={getPhotoUrl(question.questionImage)}
+                            alt="Question"
+                            className="object-cover w-12 h-12 rounded"
+                            onError={(e) => e.target.style.display = 'none'}
+                          />
+                        ) : (
+                          <span className="text-xs text-gray-400">No image</span>
+                        )}
+                      </td>
                       <td>{question.type}</td>
                       <td>{question.subject?.name || 'N/A'}</td>
                       <td>{getDifficultyBadge(question.difficulty)}</td>
                       <td>{question.marks}</td>
+                      <td>
+                        <span className="text-sm text-gray-600">{question.timeLimit}s</span>
+                      </td>
                       <td>{getStatusBadge(question.status)}</td>
                       <td>
                         <div className="action-buttons">
@@ -498,14 +541,17 @@ export default function Questions() {
 
               <div className="form-group">
                 <label className="form-label">Question Text *</label>
-                <textarea
-                  required
-                  value={formData.questionText}
-                  onChange={(e) => setFormData({ ...formData, questionText: e.target.value })}
-                  className="form-textarea"
-                  placeholder="Enter question text"
-                  rows="3"
-                />
+                <div data-color-mode="light">
+                  <MDEditor
+                    value={formData.questionText}
+                    onChange={(value) => setFormData({ ...formData, questionText: value || '' })}
+                    height={300}
+                    preview="edit"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  Use markdown: **bold**, *italic*, H~2~O (subscript), x^2^ (superscript)
+                </p>
               </div>
 
               <div className="form-row">
@@ -599,6 +645,20 @@ export default function Questions() {
                     step="0.25"
                   />
                 </div>
+
+                <div className="form-group">
+                  <label className="form-label">Time Limit (seconds) *</label>
+                  <input
+                    type="number"
+                    required
+                    value={formData.timeLimit}
+                    onChange={(e) => setFormData({ ...formData, timeLimit: Number(e.target.value) })}
+                    className="form-input"
+                    min="1"
+                    placeholder="e.g., 60"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Time allowed to answer this question in seconds</p>
+                </div>
               </div>
 
               {/* Options - Available for ALL question types */}
@@ -676,6 +736,30 @@ export default function Questions() {
                 />
               </div>
             )}
+
+            <div className="form-group">
+              <label className="form-label">Question Image (Optional)</label>
+              {editingQuestion?.questionImage && (
+                <div className="mb-2">
+                  <img
+                    src={getPhotoUrl(editingQuestion.questionImage)}
+                    alt="Current question"
+                    className="object-cover w-32 h-32 border-2 border-gray-200 rounded-lg"
+                    onError={(e) => e.target.style.display = 'none'}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Current image</p>
+                </div>
+              )}
+              <input
+                type="file"
+                onChange={(e) => setFormData({ ...formData, file: e.target.files[0] })}
+                accept="image/*"
+                className="form-input"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                {editingQuestion ? 'Upload new image to replace current one (optional)' : 'Upload question image (optional)'}
+              </p>
+            </div>
 
             <div className="modal-footer">
               <Button

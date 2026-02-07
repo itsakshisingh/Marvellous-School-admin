@@ -1,0 +1,119 @@
+.reattempt-requests-page {
+  @apply space-y-6;
+}
+
+.page-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.page-title {
+  @apply text-2xl font-bold text-gray-900;
+}
+
+.page-description {
+  @apply text-sm text-gray-500;
+}
+
+.stats-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6;
+}
+
+.table-container {
+  @apply overflow-x-auto;
+}
+
+.data-table {
+  @apply w-full;
+}
+
+.data-table thead tr {
+  @apply border-b border-gray-200;
+}
+
+.data-table th {
+  @apply px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider;
+}
+
+.data-table td {
+  @apply px-4 py-4 text-sm text-gray-700 border-b border-gray-100;
+}
+
+.data-table tbody tr {
+  @apply hover:bg-gray-50 transition-colors;
+}
+
+.empty-row {
+  @apply text-center py-8 text-gray-500;
+}
+
+.user-info {
+  @apply flex items-center gap-2;
+}
+
+.user-avatar {
+  @apply w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-xs font-semibold;
+}
+
+.action-buttons {
+  @apply flex gap-2;
+}
+
+.search-box {
+  @apply relative flex items-center gap-2;
+}
+
+.search-input {
+  @apply flex-1 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500;
+}
+
+.filter-select {
+  @apply px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500;
+}
+
+.filters-container {
+  @apply flex flex-col sm:flex-row gap-4;
+}
+
+.filter-selects {
+  @apply flex gap-2;
+}
+
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50;
+}
+
+.modal-content {
+  @apply bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden;
+}
+
+.modal-header {
+  @apply flex items-center justify-between p-6 border-b border-gray-200;
+}
+
+.modal-title {
+  @apply text-xl font-semibold text-gray-900;
+}
+
+.modal-close {
+  @apply text-gray-400 hover:text-gray-600 text-2xl font-bold;
+}
+
+.modal-body {
+  @apply p-6 overflow-y-auto;
+}
+
+.modal-footer {
+  @apply flex justify-end gap-3 p-6 border-t border-gray-200;
+}
+
+.info-row {
+  @apply flex justify-between py-2 border-b border-gray-100;
+}
+
+.info-label {
+  @apply text-sm font-medium text-gray-600;
+}
+
+.info-value {
+  @apply text-sm text-gray-900;
+}

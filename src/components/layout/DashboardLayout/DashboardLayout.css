@@ -3,16 +3,17 @@
 }
 
 .dashboard-main {
-  @apply flex-1 flex flex-col overflow-hidden lg:ml-64;
+  @apply flex-1 flex flex-col overflow-hidden;
+  margin-left: 0;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-main {
+    margin-left: 350px;
+    /* Match new sidebar width */
+  }
 }
 
 .dashboard-content {
   @apply flex-1 overflow-y-auto p-6;
-}
-
-/* Responsive */
-@media (max-width: 1023px) {
-  .dashboard-main {
-    @apply ml-0;
-  }
 }

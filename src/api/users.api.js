@@ -13,6 +13,17 @@ export const usersAPI = {
     }
   },
 
+  // Get all users (alias for listUsers)
+  getAllUsers: async () => {
+    try {
+      const response = await api.get('/users/list');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      throw error;
+    }
+  },
+
   // Get user details by ID
   getUserDetails: async (userId) => {
     try {
@@ -145,3 +156,17 @@ export const usersAPI = {
 };
 
 export default usersAPI;
+
+// Export individual functions for convenience
+export const getAllUsers = usersAPI.getAllUsers;
+export const listUsers = usersAPI.listUsers;
+export const getUserDetails = usersAPI.getUserDetails;
+export const createAdmin = usersAPI.createAdmin;
+export const createTeacher = usersAPI.createTeacher;
+export const createStudent = usersAPI.createStudent;
+export const updateUser = usersAPI.updateUser;
+export const updateUserStatus = usersAPI.updateUserStatus;
+export const deleteUser = usersAPI.deleteUser;
+export const changeUserRole = usersAPI.changeUserRole;
+export const searchUsers = usersAPI.searchUsers;
+export const updateMyProfile = usersAPI.updateMyProfile;

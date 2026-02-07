@@ -38,6 +38,9 @@ import ExamPurchases from './pages/ExamPurchases/ExamPurchases';
 import EnrollmentPlans from './pages/EnrollmentPlans/EnrollmentPlans';
 import WalletCredit from './pages/WalletCredit/WalletCredit';
 import CertificateGeneration from './pages/CertificateGeneration/CertificateGeneration';
+import Teachers from './pages/Teachers/Teachers';
+import PasswordReset from './pages/PasswordReset/PasswordReset';
+import ReattemptRequests from './pages/ReattemptRequests/ReattemptRequests';
 
 function App() {
   return (
@@ -60,6 +63,7 @@ function App() {
           <Route path="users" element={<Users />} />
           <Route path="parents" element={<Parents />} />
           <Route path="students" element={<Students />} />
+          <Route path="teachers" element={<Teachers />} />
           <Route path="managers" element={<Managers />} />
           {/* <Route path="student-preferences" element={<StudentPreferences />} /> */}
           <Route path="edit-requests" element={<ProfileEditRequests />} />
@@ -75,6 +79,7 @@ function App() {
           <Route path="exam-attempts" element={<ExamAttempts />} />
           <Route path="exam-events" element={<ExamEvents />} />
           <Route path="exam-purchases" element={<ExamPurchases />} />
+          <Route path="reattempt-requests" element={<ReattemptRequests />} />
           <Route path="enrollment-plans" element={<EnrollmentPlans />} />
           <Route path="results" element={<Results />} />
           <Route path="answer-keys" element={<AnswerKeys />} />
@@ -90,6 +95,7 @@ function App() {
           <Route path="calculator-settings" element={<CalculatorSettings />} />
           <Route path="messages" element={<Messages />} />
           <Route path="feedback" element={<Feedback />} />
+          <Route path="password-reset" element={<PasswordReset />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>

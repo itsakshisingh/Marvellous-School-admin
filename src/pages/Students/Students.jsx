@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { usersAPI } from '@/api/users.api';
 import { studentsAPI } from '@/api/students.api';
+import { getPhotoUrl } from '@/lib/utils';
 import './Students.css';
 
 export default function Students() {
@@ -169,7 +170,45 @@ export default function Students() {
         await usersAPI.createStudent(formData);
         alert('Student created successfully!');
       } else if (modalMode === 'edit') {
-        await usersAPI.updateUser(selectedStudent._id, formData);
+        // Always send as FormData for consistency with backend API
+        const formDataToSend = new FormData();
+        
+        // Append all required fields
+        formDataToSend.append('name', formData.name);
+        formDataToSend.append('username', formData.username);
+        formDataToSend.append('email', formData.email);
+        formDataToSend.append('phone', formData.phone);
+        formDataToSend.append('dob', formData.dob);
+        formDataToSend.append('gender', formData.gender);
+        formDataToSend.append('className', formData.className);
+        formDataToSend.append('schoolName', formData.schoolName);
+        
+        // Append optional fields only if they have values
+        if (formData.password && formData.password.trim() !== '') {
+          formDataToSend.append('password', formData.password);
+        }
+        if (formData.fatherName && formData.fatherName.trim() !== '') {
+          formDataToSend.append('fatherName', formData.fatherName);
+        }
+        if (formData.billingAddress && formData.billingAddress.trim() !== '') {
+          formDataToSend.append('billingAddress', formData.billingAddress);
+        }
+        if (formData.competitionLevel && formData.competitionLevel.trim() !== '') {
+          formDataToSend.append('competitionLevel', formData.competitionLevel);
+        }
+        if (formData.chooseLevel && formData.chooseLevel.trim() !== '') {
+          formDataToSend.append('chooseLevel', formData.chooseLevel);
+        }
+        if (formData.chooseTerm && formData.chooseTerm.trim() !== '') {
+          formDataToSend.append('chooseTerm', formData.chooseTerm);
+        }
+        
+        // Append photo if new one is selected
+        if (formData.photo) {
+          formDataToSend.append('photo', formData.photo);
+        }
+        
+        await usersAPI.updateUser(selectedStudent._id, formDataToSend);
         alert('Student updated successfully!');
       }
 
@@ -192,8 +231,10 @@ export default function Students() {
   };
 
   const getInitials = (name) => {
-    if (!name) return 'S';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    if (!name || typeof name !== 'string') return 'S';
+    const parts = name.trim().split(' ').filter(Boolean);
+    if (parts.length === 0) return 'S';
+    return parts.map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
   if (loading) {
@@ -293,25 +334,29 @@ export default function Students() {
                     <tr key={student._id}>
                       <td>
                         <div className="student-info">
-                          <div className="student-avatar">
+                          <div className="student-avatar" style={{ position: 'relative', overflow: 'hidden' }}>
                             {student.photo ? (
                               <img
-                                src={student.photo}
+                                src={getPhotoUrl(student.photo)}
                                 alt={student.name}
-                                className="w-full h-full object-cover rounded-full"
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                  e.target.nextSibling.style.display = 'flex';
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: 0,
+                                  borderRadius: '50%'
                                 }}
+                                onError={(e) => e.target.style.display = 'none'}
                               />
-                            ) : null}
-                            <div style={{ display: student.photo ? 'none' : 'flex' }} className="w-full h-full items-center justify-center">
-                              {getInitials(student.name)}
-                            </div>
+                            ) : (
+                              getInitials(student.name)
+                            )}
                           </div>
                           <div className="student-details">
                             <span className="student-name">{student.name}</span>
-                            <span className="student-id">{student.email}</span>
+                            <span className="student-id">ID: {student._id?.slice(-6)}</span>
                           </div>
                         </div>
                       </td>
@@ -385,9 +430,9 @@ export default function Students() {
               <div className="modal-body">
                 {/* Student Photo */}
                 {selectedStudent?.photo && (
-                  <div className="form-group mb-4 text-center">
+                  <div className="mb-4 text-center">
                     <img
-                      src={selectedStudent.photo}
+                      src={getPhotoUrl(selectedStudent.photo)}
                       alt={selectedStudent.name}
                       className="w-32 h-32 rounded-full object-cover mx-auto border-4 border-purple-200"
                       onError={(e) => e.target.style.display = 'none'}
@@ -489,22 +534,24 @@ export default function Students() {
                     </div>
                   </div>
 
-                  {/* Password field for create mode */}
-                  {modalMode === 'create' && (
-                    <div className="form-group">
-                      <label>Password *</label>
-                      <Input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        onChange={handleInputChange}
-                        required
-                        placeholder="Enter password"
-                        minLength={8}
-                      />
-                      <p className="mt-1 text-sm text-gray-500">Minimum 8 characters</p>
-                    </div>
-                  )}
+                  {/* Password field */}
+                  <div className="form-group">
+                    <label>
+                      Password {modalMode === 'create' ? '*' : '(Optional - leave blank to keep current)'}
+                    </label>
+                    <Input
+                      type="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      required={modalMode === 'create'}
+                      placeholder={modalMode === 'create' ? "Enter password" : "Leave blank to keep current password"}
+                      minLength={8}
+                    />
+                    <p className="mt-1 text-sm text-gray-500">
+                      {modalMode === 'create' ? 'Minimum 8 characters' : 'Minimum 8 characters (if changing)'}
+                    </p>
+                  </div>
 
                   <div className="form-row">
                     <div className="form-group">
@@ -583,18 +630,29 @@ export default function Students() {
                     />
                   </div>
 
-                  {modalMode === 'create' && (
-                    <div className="form-group">
-                      <label>Photo</label>
-                      <Input
-                        type="file"
-                        name="photo"
-                        onChange={handleInputChange}
-                        accept="image/*"
-                      />
-                      <p className="mt-1 text-sm text-gray-500">Upload student photo (optional)</p>
-                    </div>
-                  )}
+                  <div className="form-group">
+                    <label>Profile Photo</label>
+                    {modalMode === 'edit' && selectedStudent?.photo && (
+                      <div className="mb-2">
+                        <img
+                          src={getPhotoUrl(selectedStudent.photo)}
+                          alt="Current photo"
+                          className="w-20 h-20 rounded-full object-cover border-2 border-gray-200"
+                          onError={(e) => e.target.style.display = 'none'}
+                        />
+                        <p className="mt-1 text-xs text-gray-500">Current photo</p>
+                      </div>
+                    )}
+                    <Input
+                      type="file"
+                      name="photo"
+                      onChange={handleInputChange}
+                      accept="image/*"
+                    />
+                    <p className="mt-1 text-sm text-gray-500">
+                      {modalMode === 'edit' ? 'Upload new photo to replace current one (optional)' : 'Upload student photo (optional)'}
+                    </p>
+                  </div>
 
                   <div className="form-row">
                     <div className="form-group">
@@ -658,7 +716,8 @@ export default function Students() {
             )}
           </div>
         </div>
-      )}
-    </div>
+      )
+      }
+    </div >
   );
 }

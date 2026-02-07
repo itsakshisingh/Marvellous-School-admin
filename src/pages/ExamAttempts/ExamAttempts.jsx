@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Eye, Calendar, Users, TrendingUp, Search, Filter, Download, AlertCircle } from 'lucide-react';
+import { Eye, Calendar, Users, TrendingUp, Search, Download, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -274,25 +274,34 @@ export default function ExamAttempts() {
                         </div>
                       </td>
                       <td className="font-medium">{attempt.exam?.title || 'N/A'}</td>
-                      <td className="text-sm">{formatDate(attempt.timing?.startedAt)}</td>
-                      <td>{formatDuration(attempt.timing?.startedAt, attempt.timing?.submittedAt)}</td>
+                      <td className="text-sm">
+                        {formatDate(attempt.exam?.startTime || attempt.timing?.startedAt)}
+                      </td>
+                      <td>
+                        {attempt.summary?.totalTimeTaken 
+                          ? `${attempt.summary.totalTimeTaken}s`
+                          : formatDuration(attempt.timing?.startedAt, attempt.timing?.submittedAt)
+                        }
+                      </td>
                       <td>
                         <div className="score-display">
                           {attempt.status === 'started' ? (
                             <span className="text-gray-500">In Progress</span>
                           ) : (
                             <span className="font-semibold">
-                              {attempt.result?.score || 0} / {attempt.result?.totalMarks || 0}
+                              {attempt.summary?.score || attempt.result?.score || 0} / {attempt.summary?.totalMarks || attempt.result?.totalMarks || 0}
                             </span>
                           )}
                         </div>
                       </td>
                       <td>{getStatusBadge(attempt.status)}</td>
                       <td>
-                        {(attempt.warnings > 0 || attempt.result?.tabSwitchCount > 0) && (
+                        {(attempt.warnings > 0 || attempt.result?.tabSwitchCount > 0 || attempt.summary?.tabSwitchCount > 0) && (
                           <div className="flex items-center gap-1 text-red-600">
                             <AlertCircle size={14} />
-                            <span className="text-sm">{attempt.warnings || attempt.result?.tabSwitchCount}</span>
+                            <span className="text-sm">
+                              {attempt.warnings || attempt.result?.tabSwitchCount || attempt.summary?.tabSwitchCount || 0}
+                            </span>
                           </div>
                         )}
                       </td>
@@ -317,81 +326,172 @@ export default function ExamAttempts() {
       {/* View Modal */}
       {showViewModal && selectedAttempt && (
         <div className="modal-overlay" onClick={() => setShowViewModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content modal-large" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '900px' }}>
             <div className="modal-header">
-              <h2 className="modal-title">Attempt Details</h2>
+              <h2 className="modal-title">Exam Attempt Details</h2>
               <button onClick={() => setShowViewModal(false)} className="modal-close">×</button>
             </div>
-            <div className="modal-body">
-              <div className="detail-grid">
-                <div className="detail-item">
-                  <span className="detail-label">Student:</span>
-                  <span className="detail-value">{selectedAttempt.student?.name || 'Unknown'}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Email:</span>
-                  <span className="detail-value">{selectedAttempt.student?.email || 'N/A'}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Exam:</span>
-                  <span className="detail-value">{selectedAttempt.exam?.title || 'N/A'}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Status:</span>
-                  <span className="detail-value">{getStatusBadge(selectedAttempt.status)}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Started At:</span>
-                  <span className="detail-value">{formatDate(selectedAttempt.timing?.startedAt)}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Submitted At:</span>
-                  <span className="detail-value">{formatDate(selectedAttempt.timing?.submittedAt)}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Duration:</span>
-                  <span className="detail-value">{formatDuration(selectedAttempt.timing?.startedAt, selectedAttempt.timing?.submittedAt)}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Time Taken:</span>
-                  <span className="detail-value">{selectedAttempt.result?.totalTimeTaken || 0} seconds</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Rank:</span>
-                  <span className="detail-value font-semibold text-purple-600">#{selectedAttempt.result?.rank || 'N/A'}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Total Participants:</span>
-                  <span className="detail-value">{selectedAttempt.result?.totalParticipants || 0}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Score:</span>
-                  <span className="detail-value font-bold text-lg">
-                    {selectedAttempt.result?.score || 0} / {selectedAttempt.result?.totalMarks || 0}
-                  </span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Accuracy:</span>
-                  <span className="detail-value">{selectedAttempt.result?.accuracy || 0}%</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Correct Answers:</span>
-                  <span className="detail-value text-green-600">{selectedAttempt.result?.correctCount || 0}</span>
-                </div>
-                <div className="detail-item">
-                  <span className="detail-label">Wrong Answers:</span>
-                  <span className="detail-value text-red-600">{selectedAttempt.result?.wrongCount || 0}</span>
-                </div>
-                {selectedAttempt.autoSubmittedReason && (
-                  <div className="detail-item col-span-2">
-                    <span className="detail-label">Auto-Submit Reason:</span>
-                    <span className="detail-value text-red-600">{selectedAttempt.autoSubmittedReason}</span>
+            <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+              {/* Exam & Student Info */}
+              <div className="bg-gradient-to-r from-purple-50 to-blue-50 p-4 rounded-lg mb-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-600">Student</p>
+                    <p className="text-lg font-semibold text-gray-900">{selectedAttempt.student?.name || 'Unknown'}</p>
+                    <p className="text-sm text-gray-600">{selectedAttempt.student?.email || 'N/A'}</p>
                   </div>
-                )}
+                  <div>
+                    <p className="text-sm text-gray-600">Exam</p>
+                    <p className="text-lg font-semibold text-gray-900">{selectedAttempt.exam?.title || 'N/A'}</p>
+                    <p className="text-sm text-gray-600">{formatDate(selectedAttempt.exam?.startTime)}</p>
+                  </div>
+                </div>
               </div>
-              <div className="modal-footer">
-                <Button onClick={() => setShowViewModal(false)}>Close</Button>
+
+              {/* Summary Stats */}
+              <div className="grid grid-cols-4 gap-4 mb-6">
+                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <p className="text-sm text-gray-600 mb-1">Score</p>
+                  <p className="text-2xl font-bold text-green-700">
+                    {selectedAttempt.summary?.score || selectedAttempt.result?.score || 0} / {selectedAttempt.summary?.totalMarks || selectedAttempt.result?.totalMarks || 0}
+                  </p>
+                </div>
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <p className="text-sm text-gray-600 mb-1">Accuracy</p>
+                  <p className="text-2xl font-bold text-blue-700">
+                    {selectedAttempt.summary?.accuracy || selectedAttempt.result?.accuracy || 0}%
+                  </p>
+                </div>
+                <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                  <p className="text-sm text-gray-600 mb-1">Rank</p>
+                  <p className="text-2xl font-bold text-purple-700">
+                    #{selectedAttempt.summary?.rank || selectedAttempt.result?.rank || 'N/A'}
+                  </p>
+                </div>
+                <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                  <p className="text-sm text-gray-600 mb-1">Time Taken</p>
+                  <p className="text-2xl font-bold text-orange-700">
+                    {selectedAttempt.summary?.totalTimeTaken || selectedAttempt.result?.totalTimeTaken || 0}s
+                  </p>
+                </div>
               </div>
+
+              {/* Question Stats */}
+              <div className="grid grid-cols-3 gap-4 mb-6">
+                <div className="text-center p-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-600">Total Questions</p>
+                  <p className="text-xl font-semibold text-gray-900">
+                    {selectedAttempt.summary?.totalQuestions || 0}
+                  </p>
+                </div>
+                <div className="text-center p-3 bg-green-50 rounded-lg">
+                  <p className="text-sm text-gray-600">Correct</p>
+                  <p className="text-xl font-semibold text-green-700">
+                    {selectedAttempt.summary?.correctCount || selectedAttempt.result?.correctCount || 0}
+                  </p>
+                </div>
+                <div className="text-center p-3 bg-red-50 rounded-lg">
+                  <p className="text-sm text-gray-600">Wrong</p>
+                  <p className="text-xl font-semibold text-red-700">
+                    {selectedAttempt.summary?.wrongCount || selectedAttempt.result?.wrongCount || 0}
+                  </p>
+                </div>
+              </div>
+
+              {/* Answers Section */}
+              {selectedAttempt.answers && selectedAttempt.answers.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-4 text-gray-800 flex items-center gap-2">
+                    <span className="w-1 h-6 bg-purple-600 rounded"></span>
+                    Question-wise Analysis
+                  </h3>
+                  <div className="space-y-4">
+                    {selectedAttempt.answers.map((answer, index) => (
+                      <div
+                        key={answer.questionId || index}
+                        className={`p-4 rounded-lg border-2 ${
+                          answer.isCorrect
+                            ? 'bg-green-50 border-green-300'
+                            : 'bg-red-50 border-red-300'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full font-bold text-sm ${
+                            answer.isCorrect ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+                          }`}>
+                            {index + 1}
+                          </span>
+                          <div className="flex-1">
+                            <p className="font-medium text-gray-900 mb-3">
+                              {answer.questionText}
+                            </p>
+                            
+                            {/* Options Display */}
+                            {answer.options && answer.options.length > 0 && (
+                              <div className="grid grid-cols-2 gap-2 mb-3">
+                                {answer.options.map((option, optIndex) => {
+                                  const isStudentAnswer = option.text === answer.studentAnswer;
+                                  const isCorrectAnswer = option.text === answer.correctAnswer;
+                                  
+                                  return (
+                                    <div
+                                      key={optIndex}
+                                      className={`p-2 rounded border text-sm relative ${
+                                        isCorrectAnswer
+                                          ? 'bg-green-100 border-green-500 font-semibold border-2'
+                                          : isStudentAnswer && !answer.isCorrect
+                                          ? 'bg-red-100 border-red-400 font-semibold'
+                                          : 'bg-white border-gray-200'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <span className={isCorrectAnswer ? 'text-green-800' : ''}>
+                                          {option.text}
+                                        </span>
+                                        <div className="flex gap-1">
+                                          {isStudentAnswer && !answer.isCorrect && (
+                                            <span className="text-sm text-red-700 font-bold">✗</span>
+                                          )}
+                                          {isCorrectAnswer && (
+                                            <span className="text-sm text-green-700 font-bold">✓</span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {/* Show correct answer if student was wrong */}
+                            {!answer.isCorrect && answer.correctAnswer && (
+                              <div className="mb-3 p-2 bg-green-50 border border-green-200 rounded text-sm">
+                                <span className="font-medium text-green-800">Correct Answer: </span>
+                                <span className="text-green-700 font-semibold">{answer.correctAnswer}</span>
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap gap-2">
+                              <Badge className={`text-xs ${answer.isCorrect ? 'bg-green-600' : 'bg-red-600'} text-white`}>
+                                {answer.isCorrect ? '✓ Correct' : '✗ Wrong'}
+                              </Badge>
+                              <Badge className="text-xs bg-blue-100 text-blue-700">
+                                {answer.marksObtained || 0} marks
+                              </Badge>
+                              <Badge className="text-xs bg-orange-100 text-orange-700">
+                                ⏱️ {answer.timeTaken || 0}s
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <Button onClick={() => setShowViewModal(false)}>Close</Button>
             </div>
           </div>
         </div>

@@ -11,22 +11,36 @@ export const getAllCategories = async () => {
 
 /**
  * Create a new category
- * @param {Object} categoryData - Category data {name, description, minAge, maxAge, allowedClasses, isActive}
+ * @param {FormData|Object} categoryData - Category data {name, description, minAge, maxAge, allowedClasses, isActive, image}
  * @returns {Promise<Object>} Created category
  */
 export const createCategory = async (categoryData) => {
-  const response = await api.post('/categories/create', categoryData);
+  const isFormData = categoryData instanceof FormData;
+  const response = await api.post('/categories/create', categoryData, {
+    headers: isFormData ? {
+      'Content-Type': 'multipart/form-data',
+    } : {
+      'Content-Type': 'application/json',
+    },
+  });
   return response.data;
 };
 
 /**
  * Update an existing category
  * @param {string} categoryId - ID of the category to update
- * @param {Object} categoryData - Updated category data
+ * @param {FormData|Object} categoryData - Updated category data
  * @returns {Promise<Object>} Updated category
  */
 export const updateCategory = async (categoryId, categoryData) => {
-  const response = await api.put(`/categories/update/${categoryId}`, categoryData);
+  const isFormData = categoryData instanceof FormData;
+  const response = await api.put(`/categories/update/${categoryId}`, categoryData, {
+    headers: isFormData ? {
+      'Content-Type': 'multipart/form-data',
+    } : {
+      'Content-Type': 'application/json',
+    },
+  });
   return response.data;
 };
 

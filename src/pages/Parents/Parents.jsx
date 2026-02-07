@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { parentsAPI } from '@/api/parents.api';
+import { usersAPI } from '@/api/users.api';
+import { getPhotoUrl } from '@/lib/utils';
 import LinkStudentModal from '@/components/modals/LinkStudentModal';
 import './Parents.css';
 
@@ -24,6 +26,7 @@ export default function Parents() {
     phone: '',
     password: '',
     address: '',
+    photo: null,
   });
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export default function Parents() {
   const handleAddParent = () => {
     setModalMode('create');
     setSelectedParent(null);
-    setFormData({ name: '', email: '', phone: '', password: '', address: '' });
+    setFormData({ name: '', email: '', phone: '', password: '', address: '', photo: null });
     setShowModal(true);
   };
 
@@ -79,6 +82,7 @@ export default function Parents() {
       phone: parent.phone || '',
       password: '',
       address: parent.address || '',
+      photo: null,
     });
     setShowModal(true);
   };
@@ -117,7 +121,29 @@ export default function Parents() {
       if (modalMode === 'create') {
         await parentsAPI.createParent(formData);
       } else if (modalMode === 'edit') {
-        await parentsAPI.updateParent(selectedParent._id, formData);
+        // If photo is being updated, send as FormData
+        if (formData.photo) {
+          const formDataToSend = new FormData();
+          formDataToSend.append('name', formData.name);
+          formDataToSend.append('email', formData.email);
+          formDataToSend.append('phone', formData.phone);
+          if (formData.password) {
+            formDataToSend.append('password', formData.password);
+          }
+          if (formData.address) {
+            formDataToSend.append('address', formData.address);
+          }
+          formDataToSend.append('photo', formData.photo);
+          await parentsAPI.updateParent(selectedParent._id, formDataToSend);
+        } else {
+          // Send as JSON if no photo
+          const dataToSend = { ...formData };
+          delete dataToSend.photo;
+          if (!dataToSend.password) {
+            delete dataToSend.password;
+          }
+          await parentsAPI.updateParent(selectedParent._id, dataToSend);
+        }
       }
 
       setShowModal(false);
@@ -129,8 +155,19 @@ export default function Parents() {
   };
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    const { name, value, type, files } = e.target;
+    if (type === 'file') {
+      setFormData(prev => ({ ...prev, [name]: files[0] }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
+  };
+
+  const getInitials = (name) => {
+    if (!name || typeof name !== 'string') return 'P';
+    const parts = name.trim().split(' ').filter(Boolean);
+    if (parts.length === 0) return 'P';
+    return parts.map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
   if (loading) {
@@ -195,6 +232,27 @@ export default function Parents() {
                     <tr key={parent._id}>
                       <td>
                         <div className="parent-info">
+                          <div className="user-avatar" style={{ width: '40px', height: '40px', position: 'relative', overflow: 'hidden', marginRight: '12px', borderRadius: '50%', background: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: '600', fontSize: '0.875rem' }}>
+                            {parent.photo ? (
+                              <img
+                                src={getPhotoUrl(parent.photo)}
+                                alt={parent.name}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: 0
+                                }}
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              getInitials(parent.name)
+                            )}
+                          </div>
                           <span className="parent-name">{parent.name}</span>
                         </div>
                       </td>
@@ -278,6 +336,17 @@ export default function Parents() {
 
             {modalMode === 'view' ? (
               <div className="modal-body">
+                {/* Parent Photo */}
+                {selectedParent?.photo && (
+                  <div className="form-group mb-4 text-center">
+                    <img
+                      src={getPhotoUrl(selectedParent.photo)}
+                      alt={selectedParent.name}
+                      className="w-32 h-32 rounded-full object-cover mx-auto border-4 border-pink-200"
+                      onError={(e) => e.target.style.display = 'none'}
+                    />
+                  </div>
+                )}
                 <div className="form-group">
                   <label>Name</label>
                   <p className="font-medium">{selectedParent?.name}</p>
@@ -352,19 +421,19 @@ export default function Parents() {
                     />
                   </div>
 
-                  {modalMode === 'create' && (
-                    <div className="form-group">
-                      <label>Password *</label>
-                      <Input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        onChange={handleInputChange}
-                        required
-                        placeholder="Enter password"
-                      />
-                    </div>
-                  )}
+                  <div className="form-group">
+                    <label>
+                      Password {modalMode === 'create' ? '*' : '(Optional - leave blank to keep current)'}
+                    </label>
+                    <Input
+                      type="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      required={modalMode === 'create'}
+                      placeholder={modalMode === 'create' ? "Enter password" : "Leave blank to keep current password"}
+                    />
+                  </div>
 
                   <div className="form-group">
                     <label>Address</label>
@@ -374,6 +443,17 @@ export default function Parents() {
                       onChange={handleInputChange}
                       placeholder="Enter address"
                     />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Profile Photo</label>
+                    <Input
+                      type="file"
+                      name="photo"
+                      onChange={handleInputChange}
+                      accept="image/*"
+                    />
+                    <p className="mt-1 text-sm text-gray-500">Upload profile photo (optional)</p>
                   </div>
                 </div>
 

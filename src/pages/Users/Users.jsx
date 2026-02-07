@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, UserCheck, UserX, Eye, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
+import { Search, Plus, Edit2, Trash2, Eye, X, UserCheck, UserX } from 'lucide-react';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { usersAPI } from '@/api/users.api';
+import { getPhotoUrl } from '@/lib/utils';
 import './Users.css';
 
 export default function Users() {
@@ -22,6 +23,7 @@ export default function Users() {
     phone: '',
     password: '',
     role: 'student',
+    photo: null,
   });
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function Users() {
 
     // Apply search filter
     if (searchTerm) {
-      filtered = filtered.filter(user => 
+      filtered = filtered.filter(user =>
         user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.phone?.includes(searchTerm)
@@ -69,7 +71,7 @@ export default function Users() {
 
   const handleDeleteUser = async (userId) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
-    
+
     try {
       await usersAPI.deleteUser(userId);
       fetchUsers(); // Refresh list
@@ -92,7 +94,7 @@ export default function Users() {
   const handleAddUser = () => {
     setModalMode('create');
     setSelectedUser(null);
-    setFormData({ name: '', email: '', phone: '', password: '', role: 'student' });
+    setFormData({ name: '', email: '', phone: '', password: '', role: 'student', photo: null });
     setShowModal(true);
   };
 
@@ -105,6 +107,7 @@ export default function Users() {
       phone: user.phone || '',
       password: '',
       role: user.role || 'student',
+      photo: null,
     });
     setShowModal(true);
   };
@@ -123,7 +126,7 @@ export default function Users() {
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    
+
     try {
       if (modalMode === 'create') {
         // Determine which create endpoint to use based on role
@@ -136,10 +139,30 @@ export default function Users() {
         }
         alert('User created successfully!');
       } else if (modalMode === 'edit') {
-        await usersAPI.updateUser(selectedUser._id, formData);
+        // If photo is being updated, send as FormData
+        if (formData.photo) {
+          const formDataToSend = new FormData();
+          formDataToSend.append('name', formData.name);
+          formDataToSend.append('email', formData.email);
+          formDataToSend.append('phone', formData.phone);
+          formDataToSend.append('role', formData.role);
+          if (formData.password) {
+            formDataToSend.append('password', formData.password);
+          }
+          formDataToSend.append('photo', formData.photo);
+          await usersAPI.updateUser(selectedUser._id, formDataToSend);
+        } else {
+          // Send as JSON if no photo
+          const dataToSend = { ...formData };
+          delete dataToSend.photo; // Remove null photo field
+          if (!dataToSend.password) {
+            delete dataToSend.password; // Remove empty password
+          }
+          await usersAPI.updateUser(selectedUser._id, dataToSend);
+        }
         alert('User updated successfully!');
       }
-      
+
       setShowModal(false);
       fetchUsers();
     } catch (error) {
@@ -149,8 +172,12 @@ export default function Users() {
   };
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    const { name, value, type, files } = e.target;
+    if (type === 'file') {
+      setFormData(prev => ({ ...prev, [name]: files[0] }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const getRoleBadgeColor = (role) => {
@@ -162,6 +189,13 @@ export default function Users() {
       parent: 'bg-pink-100 text-pink-700',
     };
     return colors[role] || 'bg-gray-100 text-gray-700';
+  };
+
+  const getInitials = (name) => {
+    if (!name || typeof name !== 'string') return 'U';
+    const parts = name.trim().split(' ').filter(Boolean);
+    if (parts.length === 0) return 'U';
+    return parts.map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
   return (
@@ -236,7 +270,7 @@ export default function Users() {
                 <p className="text-gray-600">Loading users...</p>
               </div>
             </div>
-          ) : filteredUsers.length === 0 ? (
+          ) : !Array.isArray(filteredUsers) || filteredUsers.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-gray-500">No users found</p>
             </div>
@@ -246,20 +280,37 @@ export default function Users() {
                 <thead>
                   <tr>
                     <th>User</th>
-                    <th>Email</th>
-                    <th>Phone</th>
+                    <th>Contact</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr key={user._id}>
+                  {filteredUsers.map((user) => user ? (
+                    <tr key={user._id || Math.random()}>
                       <td>
                         <div className="user-info">
-                          <div className="user-avatar">
-                            {user.name?.charAt(0)?.toUpperCase() || 'U'}
+                          <div className="user-avatar" style={{ position: 'relative', overflow: 'hidden' }}>
+                            {user.photo ? (
+                              <img
+                                src={getPhotoUrl(user.photo)}
+                                alt={user.name || 'User'}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: 0
+                                }}
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              getInitials(user.name)
+                            )}
                           </div>
                           <div>
                             <div className="user-name">{user.name || 'Unknown'}</div>
@@ -267,15 +318,19 @@ export default function Users() {
                           </div>
                         </div>
                       </td>
-                      <td>{user.email || 'N/A'}</td>
-                      <td>{user.phone || 'N/A'}</td>
+                      <td>
+                        <div className="user-contact">
+                          <div>{user.email || 'N/A'}</div>
+                          <div className="text-gray-500 text-sm">{user.phone || 'N/A'}</div>
+                        </div>
+                      </td>
                       <td>
                         <Badge className={getRoleBadgeColor(user.role)}>
                           {user.role?.replace('_', ' ').toUpperCase() || 'N/A'}
                         </Badge>
                       </td>
                       <td>
-                        <Badge 
+                        <Badge
                           className={user.isActive ? 'text-green-700 bg-green-100' : 'text-red-700 bg-red-100'}
                           onClick={() => handleToggleStatus(user._id, user.isActive)}
                           style={{ cursor: 'pointer' }}
@@ -295,25 +350,25 @@ export default function Users() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleViewUser(user._id)}
                             title="View Details"
                           >
                             <Eye className="w-4 h-4 text-blue-500" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleEditUser(user)}
                             title="Edit User"
                           >
-                            <Edit className="w-4 h-4" />
+                            <Edit2 className="w-4 h-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleDeleteUser(user._id)}
                             title="Delete User"
                           >
@@ -322,7 +377,7 @@ export default function Users() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  ) : null)}
                 </tbody>
               </table>
             </div>
@@ -347,6 +402,17 @@ export default function Users() {
 
             {modalMode === 'view' ? (
               <div className="modal-body">
+                {/* User Photo */}
+                {selectedUser?.photo && (
+                  <div className="form-group mb-4 text-center">
+                    <img
+                      src={getPhotoUrl(selectedUser.photo)}
+                      alt={selectedUser.name}
+                      className="w-32 h-32 rounded-full object-cover mx-auto border-4 border-purple-200"
+                      onError={(e) => e.target.style.display = 'none'}
+                    />
+                  </div>
+                )}
                 <div className="view-user-details">
                   <div className="detail-item">
                     <span className="detail-label">Name:</span>
@@ -418,19 +484,19 @@ export default function Users() {
                     />
                   </div>
 
-                  {modalMode === 'create' && (
-                    <div className="form-group">
-                      <label className="form-label">Password *</label>
-                      <Input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        onChange={handleInputChange}
-                        placeholder="Enter password"
-                        required
-                      />
-                    </div>
-                  )}
+                  <div className="form-group">
+                    <label className="form-label">
+                      Password {modalMode === 'create' ? '*' : '(Optional - leave blank to keep current)'}
+                    </label>
+                    <Input
+                      type="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      placeholder={modalMode === 'create' ? "Enter password" : "Leave blank to keep current password"}
+                      required={modalMode === 'create'}
+                    />
+                  </div>
 
                   <div className="form-group">
                     <label className="form-label">Role *</label>
@@ -447,6 +513,17 @@ export default function Users() {
                       <option value="admin">Admin</option>
                       <option value="super_admin">Super Admin</option>
                     </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Profile Photo</label>
+                    <Input
+                      type="file"
+                      name="photo"
+                      onChange={handleInputChange}
+                      accept="image/*"
+                    />
+                    <p className="mt-1 text-sm text-gray-500">Upload profile photo (optional)</p>
                   </div>
                 </div>
 

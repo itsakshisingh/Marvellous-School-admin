@@ -66,11 +66,18 @@ export const bulkUploadQuestions = async (formData) => {
 /**
  * Update an existing question
  * @param {string} questionId - ID of the question to update
- * @param {Object} questionData - Updated question data
+ * @param {FormData|Object} questionData - Updated question data
  * @returns {Promise<Object>} Updated question
  */
 export const updateQuestion = async (questionId, questionData) => {
-  const response = await api.put(`/questions/update/${questionId}`, questionData);
+  const isFormData = questionData instanceof FormData;
+  const response = await api.put(`/questions/update/${questionId}`, questionData, {
+    headers: isFormData ? {
+      'Content-Type': 'multipart/form-data',
+    } : {
+      'Content-Type': 'application/json',
+    },
+  });
   return response.data;
 };
 

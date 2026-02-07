@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, FolderTree, RefreshCw, Search, BookOpen } from 'lucide-react';
+import { Plus, Edit, Trash2, FolderTree, RefreshCw, Search } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import categoryAPI from '@/api/category.api';
+import { getPhotoUrl } from '@/lib/utils';
 import './Categories.css';
 
 export default function Categories() {
@@ -18,6 +19,7 @@ export default function Categories() {
     maxAge: '',
     allowedClasses: [],
     isActive: true,
+    image: null,
   });
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export default function Categories() {
     try {
       setLoading(true);
       const data = await categoryAPI.getAllCategories();
+      console.log('Categories data:', data); // Debug log
       setCategories(data);
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -41,17 +44,34 @@ export default function Categories() {
     e.preventDefault();
     
     try {
-      const categoryData = {
-        ...formData,
-        minAge: parseInt(formData.minAge),
-        maxAge: parseInt(formData.maxAge),
-      };
+      // Create FormData for multipart/form-data (image upload)
+      const formDataToSend = new FormData();
+      
+      formDataToSend.append('name', formData.name);
+      formDataToSend.append('minAge', parseInt(formData.minAge));
+      formDataToSend.append('maxAge', parseInt(formData.maxAge));
+      formDataToSend.append('isActive', formData.isActive);
+      
+      // Append optional fields
+      if (formData.description && formData.description.trim() !== '') {
+        formDataToSend.append('description', formData.description);
+      }
+      
+      // Append allowedClasses array
+      formData.allowedClasses.forEach(className => {
+        formDataToSend.append('allowedClasses', className);
+      });
+      
+      // Append image if selected
+      if (formData.image) {
+        formDataToSend.append('image', formData.image);
+      }
 
       if (editingCategory) {
-        await categoryAPI.updateCategory(editingCategory._id, categoryData);
+        await categoryAPI.updateCategory(editingCategory._id, formDataToSend);
         alert('Category updated successfully!');
       } else {
-        await categoryAPI.createCategory(categoryData);
+        await categoryAPI.createCategory(formDataToSend);
         alert('Category created successfully!');
       }
       
@@ -89,6 +109,7 @@ export default function Categories() {
       maxAge: category.maxAge,
       allowedClasses: category.allowedClasses || [],
       isActive: category.isActive,
+      image: null,
     });
     setShowAddModal(true);
   };
@@ -101,6 +122,7 @@ export default function Categories() {
       maxAge: '',
       allowedClasses: [],
       isActive: true,
+      image: null,
     });
   };
 
@@ -178,6 +200,22 @@ export default function Categories() {
         <div className="categories-grid">
           {filteredCategories.map((category) => (
             <Card key={category._id} className="category-card">
+              {/* Category Image Banner */}
+              {category.image && (
+                <div className="w-full h-40 overflow-hidden rounded-t-lg">
+                  <img
+                    src={getPhotoUrl(category.image)}
+                    alt={category.name}
+                    className="object-cover w-full h-full"
+                    onError={(e) => {
+                      console.log('Image load error for:', category.name, category.image);
+                      e.target.parentElement.style.display = 'none';
+                    }}
+                    onLoad={() => console.log('Image loaded successfully:', category.name)}
+                  />
+                </div>
+              )}
+              
               <CardHeader>
                 <div className="category-header">
                   <div className="category-icon">
@@ -313,6 +351,32 @@ export default function Categories() {
                       </label>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <label className="block mb-1 text-sm font-medium">
+                    Category Image
+                  </label>
+                  {editingCategory?.image && (
+                    <div className="mb-2">
+                      <img
+                        src={editingCategory.image}
+                        alt="Current category"
+                        className="object-cover w-32 h-32 border-2 border-gray-200 rounded-lg"
+                        onError={(e) => e.target.style.display = 'none'}
+                      />
+                      <p className="mt-1 text-xs text-gray-500">Current image</p>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
+                    accept="image/*"
+                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    {editingCategory ? 'Upload new image to replace current one (optional)' : 'Upload category image (optional)'}
+                  </p>
                 </div>
 
                 <div className="flex items-center space-x-2">
