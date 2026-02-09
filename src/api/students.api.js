@@ -79,4 +79,29 @@ export const studentsAPI = {
       throw error;
     }
   },
+
+  // Get student's exam attempts
+  getStudentExamAttempts: async (userId) => {
+    try {
+      const response = await api.get(`/exam-attempts/by-student/${userId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching student exam attempts:', error);
+      throw error;
+    }
+  },
+
+  // Reset student exam
+  resetStudentExam: async (userId, examId) => {
+    try {
+      console.log('Reset API called with:', { userId, examId });
+      const response = await api.post('/admin/reset-student-exam', { userId, examId });
+      console.log('Reset API response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error resetting student exam:', error);
+      console.error('Error response:', error.response?.data);
+      throw error;
+    }
+  },
 };

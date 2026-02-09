@@ -42,6 +42,7 @@ import {
   Plus,
   Minus,
   Lock,
+  RefreshCcw,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hasPermission } from '@/config/permissions';
@@ -54,7 +55,7 @@ const menuItems = [
     label: 'Main',
     items: [
       { icon: LayoutDashboard, label: 'Dashboard', path: '/admin/dashboard', permission: 'VIEW_DASHBOARD' },
-      { icon: Bell, label: 'Notifications', path: '/admin/notifications', permission: 'MANAGE_NOTIFICATIONS', badge: 3 },
+      { icon: Bell, label: 'Notifications', path: '/admin/notifications', permission: 'MANAGE_NOTIFICATIONS' },
     ],
   },
   {
@@ -83,9 +84,10 @@ const menuItems = [
       { icon: ClipboardList, label: 'Exams', path: '/admin/exams', permission: 'MANAGE_EXAMS' },
       { icon: Layers, label: 'Exam Levels', path: '/admin/exam-levels', permission: 'VIEW_EXAM_LEVELS' },
       { icon: Eye, label: 'Exam Attempts', path: '/admin/exam-attempts', permission: 'VIEW_EXAM_ATTEMPTS' },
-      { icon: Trophy, label: 'Results', path: '/admin/results', permission: 'VIEW_EXAM_ATTEMPTS' },
+      // { icon: Trophy, label: 'Results', path: '/admin/results', permission: 'VIEW_EXAM_ATTEMPTS' },
       { icon: ShoppingCart, label: 'Exam Purchases', path: '/admin/exam-purchases', permission: 'VIEW_EXAM_ATTEMPTS' },
       { icon: Activity, label: 'Reattempt Requests', path: '/admin/reattempt-requests', permission: 'VIEW_EXAM_ATTEMPTS' },
+      // { icon: RefreshCcw, label: 'Reset Exams', path: '/admin/reset-exams', permission: 'MANAGE_EXAMS' },
       { icon: Key, label: 'Answer Keys', path: '/admin/answer-keys', permission: 'VIEW_ANSWER_KEYS' },
     ],
   },
@@ -173,40 +175,6 @@ export default function Sidebar({ isOpen, onClose }) {
 
       {/* Sidebar - Two Column Layout */}
       <aside className={cn("modern-sidebar", isOpen && "sidebar-open")}>
-        {/* Left Icon Column */}
-        <div className="icon-sidebar">
-          {/* Logo/Brand Icon */}
-          <div className="brand-icon">
-            <Sparkles className="w-5 h-5" />
-          </div>
-
-          {/* Menu Icons */}
-          <div className="icon-menu">
-            {filteredMenuItems.map((section) => {
-              const Icon = section.icon;
-              const isExpanded = expandedSections.includes(section.id);
-              const isActive = isAnyItemActive(section);
-
-              return (
-                <button
-                  key={section.id}
-                  className={cn(
-                    "icon-menu-item",
-                    isActive && "active",
-                    isExpanded && "expanded"
-                  )}
-                  onClick={() => toggleSection(section.id)}
-                  onMouseEnter={() => setHoveredIcon(section.id)}
-                  onMouseLeave={() => setHoveredIcon(null)}
-                  title={section.label}
-                >
-                  <Icon className="w-5 h-5" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Right Menu Panel */}
         <div className="menu-panel">
           {/* Menu Header */}

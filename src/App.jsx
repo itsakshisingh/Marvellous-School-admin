@@ -41,6 +41,7 @@ import CertificateGeneration from './pages/CertificateGeneration/CertificateGene
 import Teachers from './pages/Teachers/Teachers';
 import PasswordReset from './pages/PasswordReset/PasswordReset';
 import ReattemptRequests from './pages/ReattemptRequests/ReattemptRequests';
+// import StudentExamReset from './pages/StudentExamReset/StudentExamReset';
 
 function App() {
   return (
@@ -80,6 +81,7 @@ function App() {
           <Route path="exam-events" element={<ExamEvents />} />
           <Route path="exam-purchases" element={<ExamPurchases />} />
           <Route path="reattempt-requests" element={<ReattemptRequests />} />
+          {/* <Route path="reset-exams" element={<StudentExamReset />} /> */}
           <Route path="enrollment-plans" element={<EnrollmentPlans />} />
           <Route path="results" element={<Results />} />
           <Route path="answer-keys" element={<AnswerKeys />} />

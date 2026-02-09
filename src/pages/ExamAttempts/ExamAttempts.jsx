@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Eye, Calendar, Users, TrendingUp, Search, Download, AlertCircle } from 'lucide-react';
+import { Eye, Calendar, Users, TrendingUp, Search, Download, AlertCircle, RefreshCcw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import * as examAttemptAPI from '@/api/examAttempt.api';
 import * as examAPI from '@/api/exam.api';
+import { studentsAPI } from '@/api/students.api';
 import './ExamAttempts.css';
 
 export default function ExamAttempts() {
@@ -17,6 +18,7 @@ export default function ExamAttempts() {
   const [examFilter, setExamFilter] = useState('');
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedAttempt, setSelectedAttempt] = useState(null);
+  const [resetting, setResetting] = useState(false);
 
   const [stats, setStats] = useState({
     active: 0,
@@ -95,6 +97,31 @@ export default function ExamAttempts() {
   const handleViewDetails = (attempt) => {
     setSelectedAttempt(attempt);
     setShowViewModal(true);
+  };
+
+  const handleResetExam = async () => {
+    if (!selectedAttempt?.student?._id || !selectedAttempt?.exam?._id) {
+      alert('Missing student or exam information');
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to reset ${selectedAttempt.student.name}'s attempt for "${selectedAttempt.exam.title}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      setResetting(true);
+      await studentsAPI.resetStudentExam(selectedAttempt.student._id, selectedAttempt.exam._id);
+      alert('Exam attempt reset successfully!');
+      setShowViewModal(false);
+      // Refresh data
+      await fetchData();
+    } catch (error) {
+      console.error('Failed to reset exam:', error);
+      alert(error.response?.data?.message || 'Failed to reset exam attempt');
+    } finally {
+      setResetting(false);
+    }
   };
 
   const getStatusBadge = (status) => {
@@ -278,7 +305,7 @@ export default function ExamAttempts() {
                         {formatDate(attempt.exam?.startTime || attempt.timing?.startedAt)}
                       </td>
                       <td>
-                        {attempt.summary?.totalTimeTaken 
+                        {attempt.summary?.totalTimeTaken
                           ? `${attempt.summary.totalTimeTaken}s`
                           : formatDuration(attempt.timing?.startedAt, attempt.timing?.submittedAt)
                         }
@@ -409,40 +436,37 @@ export default function ExamAttempts() {
                     {selectedAttempt.answers.map((answer, index) => (
                       <div
                         key={answer.questionId || index}
-                        className={`p-4 rounded-lg border-2 ${
-                          answer.isCorrect
+                        className={`p-4 rounded-lg border-2 ${answer.isCorrect
                             ? 'bg-green-50 border-green-300'
                             : 'bg-red-50 border-red-300'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start gap-3">
-                          <span className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full font-bold text-sm ${
-                            answer.isCorrect ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
-                          }`}>
+                          <span className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full font-bold text-sm ${answer.isCorrect ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+                            }`}>
                             {index + 1}
                           </span>
                           <div className="flex-1">
                             <p className="font-medium text-gray-900 mb-3">
                               {answer.questionText}
                             </p>
-                            
+
                             {/* Options Display */}
                             {answer.options && answer.options.length > 0 && (
                               <div className="grid grid-cols-2 gap-2 mb-3">
                                 {answer.options.map((option, optIndex) => {
                                   const isStudentAnswer = option.text === answer.studentAnswer;
                                   const isCorrectAnswer = option.text === answer.correctAnswer;
-                                  
+
                                   return (
                                     <div
                                       key={optIndex}
-                                      className={`p-2 rounded border text-sm relative ${
-                                        isCorrectAnswer
+                                      className={`p-2 rounded border text-sm relative ${isCorrectAnswer
                                           ? 'bg-green-100 border-green-500 font-semibold border-2'
                                           : isStudentAnswer && !answer.isCorrect
-                                          ? 'bg-red-100 border-red-400 font-semibold'
-                                          : 'bg-white border-gray-200'
-                                      }`}
+                                            ? 'bg-red-100 border-red-400 font-semibold'
+                                            : 'bg-white border-gray-200'
+                                        }`}
                                     >
                                       <div className="flex items-center justify-between">
                                         <span className={isCorrectAnswer ? 'text-green-800' : ''}>
@@ -491,7 +515,17 @@ export default function ExamAttempts() {
               )}
             </div>
             <div className="modal-footer">
-              <Button onClick={() => setShowViewModal(false)}>Close</Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="destructive"
+                  onClick={handleResetExam}
+                  disabled={resetting}
+                >
+                  <RefreshCcw size={16} className="mr-1" />
+                  {resetting ? 'Resetting...' : 'Reset Exam'}
+                </Button>
+                <Button variant="outline" onClick={() => setShowViewModal(false)}>Close</Button>
+              </div>
             </div>
           </div>
         </div>

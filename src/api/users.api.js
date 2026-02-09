@@ -62,7 +62,7 @@ export const usersAPI = {
     try {
       // Create FormData for multipart/form-data (photo upload)
       const formData = new FormData();
-      
+
       // Append all fields, excluding empty strings for optional fields
       Object.keys(userData).forEach(key => {
         const value = userData[key];
@@ -71,7 +71,7 @@ export const usersAPI = {
           formData.append(key, value);
         }
       });
-      
+
       const response = await api.post('/auth/student-register', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
@@ -113,6 +113,35 @@ export const usersAPI = {
       return response.data;
     } catch (error) {
       console.error('Error deleting user:', error);
+      throw error;
+    }
+  },
+
+  // Toggle block/unblock user
+  toggleBlockUser: async (userId, status) => {
+    try {
+      const response = await api.put(`/admin/toggle-block/${userId}`, { status });
+      return response.data;
+    } catch (error) {
+      console.error('Error toggling user block status:', error);
+      throw error;
+    }
+  },
+
+  // Bulk import students from Excel file
+  bulkImportStudents: async (file) => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await api.post('/users/bulk-import-students', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error bulk importing students:', error);
       throw error;
     }
   },
@@ -167,6 +196,8 @@ export const createStudent = usersAPI.createStudent;
 export const updateUser = usersAPI.updateUser;
 export const updateUserStatus = usersAPI.updateUserStatus;
 export const deleteUser = usersAPI.deleteUser;
+export const toggleBlockUser = usersAPI.toggleBlockUser;
+export const bulkImportStudents = usersAPI.bulkImportStudents;
 export const changeUserRole = usersAPI.changeUserRole;
 export const searchUsers = usersAPI.searchUsers;
 export const updateMyProfile = usersAPI.updateMyProfile;

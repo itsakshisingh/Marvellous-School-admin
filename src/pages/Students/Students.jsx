@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, Eye, X, GraduationCap, BookOpen, Target } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, X, GraduationCap, BookOpen, Target, Upload } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ export default function Students() {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     username: '',
@@ -152,6 +153,34 @@ export default function Students() {
     }
   };
 
+  const handleBulkUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'];
+    if (!validTypes.includes(file.type) && !file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      alert('Please upload a valid Excel file (.xlsx or .xls)');
+      e.target.value = '';
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const result = await usersAPI.bulkImportStudents(file);
+      alert(`Successfully imported ${result.successCount || 0} students!\n${result.message || ''}`);
+      fetchStudents(); // Refresh list
+      e.target.value = ''; // Reset file input
+    } catch (error) {
+      console.error('Error uploading students:', error);
+      const errorMsg = error.response?.data?.message || 'Failed to upload students. Please check the file format.';
+      alert('Upload failed: ' + errorMsg);
+      e.target.value = '';
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -172,7 +201,7 @@ export default function Students() {
       } else if (modalMode === 'edit') {
         // Always send as FormData for consistency with backend API
         const formDataToSend = new FormData();
-        
+
         // Append all required fields
         formDataToSend.append('name', formData.name);
         formDataToSend.append('username', formData.username);
@@ -182,7 +211,7 @@ export default function Students() {
         formDataToSend.append('gender', formData.gender);
         formDataToSend.append('className', formData.className);
         formDataToSend.append('schoolName', formData.schoolName);
-        
+
         // Append optional fields only if they have values
         if (formData.password && formData.password.trim() !== '') {
           formDataToSend.append('password', formData.password);
@@ -202,12 +231,12 @@ export default function Students() {
         if (formData.chooseTerm && formData.chooseTerm.trim() !== '') {
           formDataToSend.append('chooseTerm', formData.chooseTerm);
         }
-        
+
         // Append photo if new one is selected
         if (formData.photo) {
           formDataToSend.append('photo', formData.photo);
         }
-        
+
         await usersAPI.updateUser(selectedStudent._id, formDataToSend);
         alert('Student updated successfully!');
       }
@@ -254,10 +283,30 @@ export default function Students() {
           <h1 className="page-title">Students Management</h1>
           <p className="page-description">Manage student accounts and preferences</p>
         </div>
-        <Button onClick={handleAddStudent} className="btn-primary">
-          <Plus className="w-4 h-4" />
-          Add Student
-        </Button>
+        <div className="flex gap-2">
+          <div className="relative">
+            <input
+              type="file"
+              id="bulk-upload"
+              accept=".xlsx,.xls"
+              onChange={handleBulkUpload}
+              className="hidden"
+              disabled={uploading}
+            />
+            <Button
+              onClick={() => document.getElementById('bulk-upload').click()}
+              variant="outline"
+              disabled={uploading}
+            >
+              <Upload className="w-4 h-4" />
+              {uploading ? 'Uploading...' : 'Bulk Upload'}
+            </Button>
+          </div>
+          <Button onClick={handleAddStudent} className="btn-primary">
+            <Plus className="w-4 h-4" />
+            Add Student
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}

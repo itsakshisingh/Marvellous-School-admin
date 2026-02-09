@@ -18,6 +18,10 @@
   @apply bg-purple-600 hover:bg-purple-700 text-white;
 }
 
+.btn-secondary {
+  @apply bg-blue-600 hover:bg-blue-700 text-white;
+}
+
 .search-box {
   @apply relative flex-1 max-w-md;
 }
@@ -82,7 +86,7 @@
   .data-table {
     @apply text-xs;
   }
-  
+
   .data-table th,
   .data-table td {
     @apply px-2 py-2;

@@ -87,6 +87,8 @@ export default function Exams() {
     tabSwitchLimit: 3,
     cameraRequired: false,
     microphoneRequired: false,
+    startTime: '',
+    endTime: '',
   });
 
   const [scheduleData, setScheduleData] = useState({ startTime: '' });
@@ -178,8 +180,17 @@ export default function Exams() {
       levelsEnabled: false, totalLevels: 1, isMock: false, maxAttempts: 1,
       showInstantResult: false, fullscreenRequired: true, tabSwitchLimit: 3,
       cameraRequired: false, microphoneRequired: false,
+      startTime: '', endTime: '',
     });
     setShowCreateModal(true);
+  };
+
+
+  const convertToLocalDateTime = (utcDate) => {
+    if (!utcDate) return '';
+    const date = new Date(utcDate);
+    const localISOString = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
+    return localISOString.slice(0, 16);
   };
 
   const handleEdit = (exam) => {
@@ -203,9 +214,12 @@ export default function Exams() {
       tabSwitchLimit: exam.tabSwitchLimit || 3,
       cameraRequired: exam.cameraRequired || false,
       microphoneRequired: exam.microphoneRequired || false,
+      startTime: convertToLocalDateTime(exam.startTime),
+      endTime: convertToLocalDateTime(exam.endTime),
     });
     setShowEditModal(true);
   };
+
 
   const handleSchedule = (exam) => {
     setSelectedExam(exam);
@@ -270,7 +284,19 @@ export default function Exams() {
   const handleSubmitCreate = async (e) => {
     e.preventDefault();
     try {
-      await examAPI.createExam(formData);
+      // Prepare data with properly formatted times
+      const dataToSend = {
+        ...formData,
+        startTime: formData.startTime ? new Date(formData.startTime).toISOString() : undefined,
+        endTime: formData.endTime ? new Date(formData.endTime).toISOString() : undefined,
+      };
+
+      // Remove undefined values
+      Object.keys(dataToSend).forEach(key =>
+        dataToSend[key] === undefined && delete dataToSend[key]
+      );
+
+      await examAPI.createExam(dataToSend);
       alert('Exam created!');
       setShowCreateModal(false);
       fetchData();
@@ -283,7 +309,19 @@ export default function Exams() {
   const handleSubmitEdit = async (e) => {
     e.preventDefault();
     try {
-      await examAPI.updateExam(selectedExam._id, formData);
+      // Prepare data with properly formatted times
+      const dataToSend = {
+        ...formData,
+        startTime: formData.startTime ? new Date(formData.startTime).toISOString() : undefined,
+        endTime: formData.endTime ? new Date(formData.endTime).toISOString() : undefined,
+      };
+
+      // Remove undefined values
+      Object.keys(dataToSend).forEach(key =>
+        dataToSend[key] === undefined && delete dataToSend[key]
+      );
+
+      await examAPI.updateExam(selectedExam._id, dataToSend);
       alert('Exam updated!');
       setShowEditModal(false);
       fetchData();
@@ -625,10 +663,10 @@ export default function Exams() {
                                   : 'Publish'
                             }
                             className={`flex items-center gap-1 ${exam.isPublished
-                                ? 'text-yellow-600'
-                                : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
-                                  ? 'text-orange-600'
-                                  : 'text-green-600'
+                              ? 'text-yellow-600'
+                              : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
+                                ? 'text-orange-600'
+                                : 'text-green-600'
                               }`}
                           >
                             {exam.isPublished ? (
@@ -716,6 +754,26 @@ export default function Exams() {
                   <label className="form-label">Negative Marking</label>
                   <input type="number" name="negativeMarking" value={formData.negativeMarking} onChange={handleFormChange} className="form-input" min="0" step="0.25" />
                 </div>
+                <div className="form-group">
+                  <label className="form-label">Portal Start Time</label>
+                  <input
+                    type="datetime-local"
+                    name="startTime"
+                    value={formData.startTime}
+                    onChange={handleFormChange}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Portal End Time</label>
+                  <input
+                    type="datetime-local"
+                    name="endTime"
+                    value={formData.endTime}
+                    onChange={handleFormChange}
+                    className="form-input"
+                  />
+                </div>
                 <div className="col-span-2 form-group">
                   <div className="checkbox-group">
                     <label className="checkbox-label">
@@ -729,6 +787,20 @@ export default function Exams() {
                       <input type="checkbox" name="isMock" checked={formData.isMock} onChange={handleFormChange} />
                       <span>Mock Test</span>
                     </label>
+                    {!formData.isMock && (
+                      <div className="flex items-center gap-2">
+                        <label className="text-sm">Allowed Attempts:</label>
+                        <input
+                          type="number"
+                          name="maxAttempts"
+                          value={formData.maxAttempts}
+                          onChange={handleFormChange}
+                          className="w-20 form-input"
+                          min="1"
+                          placeholder="1"
+                        />
+                      </div>
+                    )}
                     <label className="checkbox-label">
                       <input type="checkbox" name="fullscreenRequired" checked={formData.fullscreenRequired} onChange={handleFormChange} />
                       <span>Fullscreen</span>
@@ -771,6 +843,26 @@ export default function Exams() {
                   <label className="form-label">Total Marks</label>
                   <input type="number" name="totalMarks" value={formData.totalMarks} onChange={handleFormChange} className="form-input" min="0" />
                 </div>
+                <div className="form-group">
+                  <label className="form-label">Portal Start Time</label>
+                  <input
+                    type="datetime-local"
+                    name="startTime"
+                    value={formData.startTime}
+                    onChange={handleFormChange}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Portal End Time</label>
+                  <input
+                    type="datetime-local"
+                    name="endTime"
+                    value={formData.endTime}
+                    onChange={handleFormChange}
+                    className="form-input"
+                  />
+                </div>
                 <div className="col-span-2 form-group">
                   <div className="checkbox-group">
                     <label className="checkbox-label">
@@ -781,6 +873,20 @@ export default function Exams() {
                       <input type="checkbox" name="isMock" checked={formData.isMock} onChange={handleFormChange} />
                       <span>Mock Test</span>
                     </label>
+                    {!formData.isMock && (
+                      <div className="flex items-center gap-2">
+                        <label className="text-sm">Allowed Attempts:</label>
+                        <input
+                          type="number"
+                          name="maxAttempts"
+                          value={formData.maxAttempts}
+                          onChange={handleFormChange}
+                          className="w-20 form-input"
+                          min="1"
+                          placeholder="1"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -32,7 +32,7 @@ export default function ReattemptRequests() {
 
     if (searchTerm) {
       filtered = filtered.filter(request =>
-        request.student?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        request.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         request.exam?.title?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
@@ -49,7 +49,7 @@ export default function ReattemptRequests() {
       setLoading(true);
       const data = await reattemptRequestsAPI.getAllReattemptRequests();
       const requestsData = data.requests || data || [];
-      
+
       setRequests(requestsData);
       setFilteredRequests(requestsData);
 
@@ -239,11 +239,11 @@ export default function ReattemptRequests() {
                       <td>
                         <div className="user-info">
                           <div className="user-avatar">
-                            {request.student?.name?.charAt(0).toUpperCase() || 'S'}
+                            {request.user?.name?.charAt(0).toUpperCase() || 'U'}
                           </div>
                           <div>
-                            <div className="font-medium">{request.student?.name || 'Unknown'}</div>
-                            <div className="text-xs text-gray-500">{request.student?.email || 'N/A'}</div>
+                            <div className="font-medium">{request.user?.name || 'Unknown'}</div>
+                            <div className="text-xs text-gray-500">{request.user?.email || 'N/A'}</div>
                           </div>
                         </div>
                       </td>
@@ -313,11 +313,11 @@ export default function ReattemptRequests() {
                   <div className="space-y-2">
                     <div className="info-row">
                       <span className="info-label">Name</span>
-                      <span className="info-value">{selectedRequest.student?.name || 'N/A'}</span>
+                      <span className="info-value">{selectedRequest.user?.name || 'N/A'}</span>
                     </div>
                     <div className="info-row">
                       <span className="info-label">Email</span>
-                      <span className="info-value">{selectedRequest.student?.email || 'N/A'}</span>
+                      <span className="info-value">{selectedRequest.user?.email || 'N/A'}</span>
                     </div>
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Edit2, Trash2, Eye, X, UserCheck, UserX } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Eye, X, UserCheck, UserX, Shield, ShieldOff, Upload } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ export default function Users() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
   const [selectedUser, setSelectedUser] = useState(null);
   const [formData, setFormData] = useState({
@@ -91,6 +92,25 @@ export default function Users() {
     }
   };
 
+  const handleToggleBlock = async (userId, currentStatus) => {
+    // isActive: true = unblocked, isActive: false = blocked
+    const isBlocked = !currentStatus;
+    const action = isBlocked ? 'unblock' : 'block';
+    const message = isBlocked
+      ? 'Are you sure you want to unblock this user? They will be able to access the system again.'
+      : 'Are you sure you want to block this user? They will not be able to login.';
+
+    if (!window.confirm(message)) return;
+
+    try {
+      await usersAPI.toggleBlockUser(userId, !currentStatus);
+      fetchUsers(); // Refresh list
+    } catch (error) {
+      console.error('Error toggling user block status:', error);
+      alert('Failed to ' + action + ' user');
+    }
+  };
+
   const handleAddUser = () => {
     setModalMode('create');
     setSelectedUser(null);
@@ -115,8 +135,15 @@ export default function Users() {
   const handleViewUser = async (userId) => {
     try {
       const userData = await usersAPI.getUserDetails(userId);
+      console.log('User Details Data:', userData); // Debug log
+      console.log('Raw Password:', userData?.rawPassword); // Check rawPassword specifically
+
+      // Handle if data is nested under a 'data' or 'user' property
+      const user = userData?.data || userData?.user || userData;
+      console.log('Processed User:', user);
+
       setModalMode('view');
-      setSelectedUser(userData);
+      setSelectedUser(user);
       setShowModal(true);
     } catch (error) {
       console.error('Error fetching user details:', error);
@@ -171,6 +198,46 @@ export default function Users() {
     }
   };
 
+  const handleBulkUpload = async (e) => {
+    e.preventDefault();
+    const fileInput = e.target.querySelector('input[type="file"]');
+    const file = fileInput?.files[0];
+
+    if (!file) {
+      alert('Please select an Excel file');
+      return;
+    }
+
+    // Validate file type
+    const validTypes = [
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ];
+    if (!validTypes.includes(file.type)) {
+      alert('Please upload a valid Excel file (.xlsx or .xls)');
+      return;
+    }
+
+    try {
+      // API already creates FormData internally, just pass the file
+      const response = await usersAPI.bulkImportStudents(file);
+
+      // Show detailed success message
+      const successMsg = `✅ Bulk Import Completed!\n\n` +
+        `✓ Successfully imported: ${response.successCount || 0} students\n` +
+        (response.failCount > 0 ? `✗ Failed: ${response.failCount}\n` : '') +
+        `\nTotal processed: ${(response.successCount || 0) + (response.failCount || 0)}`;
+
+      alert(successMsg);
+      setShowBulkUpload(false);
+      fetchUsers(); // Refresh list
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      const errorMsg = error.response?.data?.message || error.message || 'Unknown error occurred';
+      alert('❌ Failed to upload file:\n\n' + errorMsg);
+    }
+  };
+
   const handleInputChange = (e) => {
     const { name, value, type, files } = e.target;
     if (type === 'file') {
@@ -205,10 +272,16 @@ export default function Users() {
           <h1 className="page-title">User Management</h1>
           <p className="page-description">Manage all users in the system</p>
         </div>
-        <Button className="btn-primary" onClick={handleAddUser}>
-          <Plus className="w-4 h-4" />
-          Add New User
-        </Button>
+        <div className="flex gap-2">
+          <Button className="btn-primary" onClick={handleAddUser}>
+            <Plus className="w-4 h-4" />
+            Add New User
+          </Button>
+          <Button className="btn-secondary" onClick={() => setShowBulkUpload(true)}>
+            <Upload className="w-4 h-4" />
+            Bulk Import
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -288,7 +361,13 @@ export default function Users() {
                 </thead>
                 <tbody>
                   {filteredUsers.map((user) => user ? (
-                    <tr key={user._id || Math.random()}>
+                    <tr
+                      key={user._id || Math.random()}
+                      style={{
+                        backgroundColor: user.isActive === false ? '#fef2f2' : 'transparent',
+                        borderLeft: user.isActive === false ? '4px solid #ef4444' : 'none'
+                      }}
+                    >
                       <td>
                         <div className="user-info">
                           <div className="user-avatar" style={{ position: 'relative', overflow: 'hidden' }}>
@@ -369,6 +448,22 @@ export default function Users() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => handleToggleBlock(user._id, user.isActive)}
+                            title={user.isActive === false ? 'Unblock User' : 'Block User'}
+                            style={{
+                              backgroundColor: user.isActive === false ? '#fee2e2' : 'transparent',
+                              borderColor: user.isActive === false ? '#ef4444' : 'transparent',
+                            }}
+                          >
+                            {user.isActive === false ? (
+                              <ShieldOff className="w-4 h-4 text-red-600" />
+                            ) : (
+                              <Shield className="w-4 h-4 text-gray-500" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleDeleteUser(user._id)}
                             title="Delete User"
                           >
@@ -419,12 +514,32 @@ export default function Users() {
                     <span className="detail-value">{selectedUser?.name || 'N/A'}</span>
                   </div>
                   <div className="detail-item">
+                    <span className="detail-label">Username:</span>
+                    <span className="detail-value">{selectedUser?.username || 'N/A'}</span>
+                  </div>
+                  <div className="detail-item">
                     <span className="detail-label">Email:</span>
                     <span className="detail-value">{selectedUser?.email || 'N/A'}</span>
                   </div>
                   <div className="detail-item">
                     <span className="detail-label">Phone:</span>
                     <span className="detail-value">{selectedUser?.phone || 'N/A'}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Password:</span>
+                    <span className="detail-value font-mono bg-gray-100 px-2 py-1 rounded">
+                      {selectedUser?.rawPassword || 'Not Available'}
+                    </span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Gender:</span>
+                    <span className="detail-value capitalize">{selectedUser?.gender || 'N/A'}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Date of Birth:</span>
+                    <span className="detail-value">
+                      {selectedUser?.dob ? new Date(selectedUser.dob).toLocaleDateString() : 'N/A'}
+                    </span>
                   </div>
                   <div className="detail-item">
                     <span className="detail-label">Role:</span>
@@ -438,12 +553,69 @@ export default function Users() {
                       {selectedUser?.isActive ? 'Active' : 'Inactive'}
                     </Badge>
                   </div>
+
+                  {/* Student-specific fields */}
+                  {selectedUser?.role === 'student' && (
+                    <>
+                      {selectedUser?.className && (
+                        <div className="detail-item">
+                          <span className="detail-label">Class:</span>
+                          <span className="detail-value">{selectedUser.className}</span>
+                        </div>
+                      )}
+                      {selectedUser?.schoolName && (
+                        <div className="detail-item">
+                          <span className="detail-label">School:</span>
+                          <span className="detail-value">{selectedUser.schoolName}</span>
+                        </div>
+                      )}
+                      {selectedUser?.fatherName && (
+                        <div className="detail-item">
+                          <span className="detail-label">Father's Name:</span>
+                          <span className="detail-value">{selectedUser.fatherName}</span>
+                        </div>
+                      )}
+                      {selectedUser?.billingAddress && (
+                        <div className="detail-item">
+                          <span className="detail-label">Billing Address:</span>
+                          <span className="detail-value">{selectedUser.billingAddress}</span>
+                        </div>
+                      )}
+                      {selectedUser?.competitionLevel && (
+                        <div className="detail-item">
+                          <span className="detail-label">Competition Level:</span>
+                          <span className="detail-value">{selectedUser.competitionLevel}</span>
+                        </div>
+                      )}
+                      {selectedUser?.chooseLevel && (
+                        <div className="detail-item">
+                          <span className="detail-label">Choose Level:</span>
+                          <span className="detail-value">{selectedUser.chooseLevel}</span>
+                        </div>
+                      )}
+                      {selectedUser?.chooseTerm && (
+                        <div className="detail-item">
+                          <span className="detail-label">Choose Term:</span>
+                          <span className="detail-value">{selectedUser.chooseTerm}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+
                   <div className="detail-item">
                     <span className="detail-label">Created:</span>
                     <span className="detail-value">
                       {selectedUser?.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString() : 'N/A'}
                     </span>
                   </div>
+                  {selectedUser?.updatedAt && (
+                    <div className="detail-item">
+                      <span className="detail-label">Last Updated:</span>
+                      <span className="detail-value">
+                        {new Date(selectedUser.updatedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -537,6 +709,43 @@ export default function Users() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Upload Modal */}
+      {showBulkUpload && (
+        <div className="modal-overlay" onClick={() => setShowBulkUpload(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">Bulk Import Students</h2>
+              <button onClick={() => setShowBulkUpload(false)} className="modal-close">×</button>
+            </div>
+            <form onSubmit={handleBulkUpload}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label className="form-label">Upload Excel File (.xlsx)</label>
+                  <Input
+                    type="file"
+                    name="file"
+                    accept=".xlsx,.xls"
+                    required
+                  />
+                  <p className="mt-2 text-sm text-gray-600">
+                    Upload an Excel file with student information. The file should contain columns for name, email, phone, and password.
+                  </p>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <Button type="button" variant="outline" onClick={() => setShowBulkUpload(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" className="btn-primary">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload File
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}
