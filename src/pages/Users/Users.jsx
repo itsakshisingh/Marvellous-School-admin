@@ -354,6 +354,7 @@ export default function Users() {
                   <tr>
                     <th>User</th>
                     <th>Contact</th>
+                    <th>Password</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Actions</th>
@@ -402,6 +403,11 @@ export default function Users() {
                           <div>{user.email || 'N/A'}</div>
                           <div className="text-gray-500 text-sm">{user.phone || 'N/A'}</div>
                         </div>
+                      </td>
+                      <td>
+                        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">
+                          {user.rawPassword || 'N/A'}
+                        </span>
                       </td>
                       <td>
                         <Badge className={getRoleBadgeColor(user.role)}>

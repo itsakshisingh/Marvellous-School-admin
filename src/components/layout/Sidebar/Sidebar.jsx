@@ -43,6 +43,7 @@ import {
   Minus,
   Lock,
   RefreshCcw,
+  Video,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hasPermission } from '@/config/permissions';
@@ -108,6 +109,15 @@ const menuItems = [
     items: [
       { icon: Mail, label: 'Messages', path: '/admin/messages', permission: 'MANAGE_MESSAGES', badge: 2 },
       { icon: MessageSquare, label: 'Feedback', path: '/admin/feedback', permission: 'MANAGE_FEEDBACK' },
+    ],
+  },
+  {
+    id: 'monitoring',
+    icon: Video,
+    label: 'Monitoring',
+    items: [
+      // { icon: Monitor, label: 'Proctor Dashboard', path: '/admin/proctor', permission: 'VIEW_EXAM_ATTEMPTS' },
+      { icon: Video, label: 'Live Monitoring', path: '/admin/live-monitoring', permission: 'VIEW_EXAM_ATTEMPTS' },
     ],
   },
 ];

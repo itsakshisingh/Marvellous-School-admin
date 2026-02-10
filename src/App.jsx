@@ -27,6 +27,7 @@ import Managers from './pages/Managers/Managers';
 import Notifications from './pages/Notifications/Notifications';
 import Bookmarks from './pages/Bookmarks/Bookmarks';
 import Proctor from './pages/Proctor/Proctor';
+import ProctorDashboard from './pages/Proctor/ProctorDashboard';
 import Analytics from './pages/Analytics/Analytics';
 import ExamLevels from './pages/ExamLevels/ExamLevels';
 // import QuestionPapers from './pages/QuestionPapers/QuestionPapers';
@@ -94,6 +95,7 @@ function App() {
           <Route path="notifications" element={<Notifications />} />
           <Route path="bookmarks" element={<Bookmarks />} />
           <Route path="proctor" element={<Proctor />} />
+          <Route path="live-monitoring" element={<ProctorDashboard />} />
           <Route path="calculator-settings" element={<CalculatorSettings />} />
           <Route path="messages" element={<Messages />} />
           <Route path="feedback" element={<Feedback />} />
