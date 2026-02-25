@@ -67,22 +67,27 @@ export default function ExamAttempts() {
       setExams(examsData || []);
       setAttempts(allAttemptsData);
 
-      // Calculate stats
-      const active = allAttemptsData.filter(a => a.status === 'started').length;
-      const completed = allAttemptsData.filter(a =>
-        a.status === 'submitted' ||
-        a.status === 'auto_submitted' ||
-        a.status === 'timeout'
-      ).length;
+      // Calculate stats based on API response structure
+      // All attempts in response are submitted (status field not present in API)
       const total = allAttemptsData.length;
+      
+      // Active attempts would need a separate API call or different endpoint
+      // For now, we'll count based on summary data
+      const active = 0; // API doesn't return active attempts in this endpoint
+      
+      // All returned attempts are completed/submitted
+      const completed = total;
 
-      // Calculate average time (in minutes)
-      const completedAttempts = allAttemptsData.filter(a => a.timing?.submittedAt && a.timing?.startedAt);
-      const avgTime = completedAttempts.length > 0
-        ? Math.round(completedAttempts.reduce((sum, a) => {
-          const duration = (new Date(a.timing.submittedAt) - new Date(a.timing.startedAt)) / (1000 * 60);
-          return sum + duration;
-        }, 0) / completedAttempts.length)
+      // Calculate average time (in minutes) from totalTimeTaken (which is in seconds)
+      const attemptsWithTime = allAttemptsData.filter(a => 
+        a.summary?.totalTimeTaken && a.summary.totalTimeTaken > 0
+      );
+      
+      const avgTime = attemptsWithTime.length > 0
+        ? Math.round(
+            attemptsWithTime.reduce((sum, a) => sum + a.summary.totalTimeTaken, 0) / 
+            attemptsWithTime.length / 60 // Convert seconds to minutes
+          )
         : 0;
 
       setStats({ active, completed, total, avgTime });
@@ -178,17 +183,6 @@ export default function ExamAttempts() {
 
       {/* Stats */}
       <div className="stats-grid">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Attempts</CardTitle>
-            <Eye className="w-4 h-4 text-blue-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.active}</div>
-            <p className="text-xs text-muted-foreground">Students currently taking exams</p>
-          </CardContent>
-        </Card>
-
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Completed</CardTitle>
@@ -302,13 +296,25 @@ export default function ExamAttempts() {
                       </td>
                       <td className="font-medium">{attempt.exam?.title || 'N/A'}</td>
                       <td className="text-sm">
-                        {formatDate(attempt.exam?.startTime || attempt.timing?.startedAt)}
+                        {formatDate(attempt.summary?.submittedAt)}
                       </td>
                       <td>
-                        {attempt.summary?.totalTimeTaken
-                          ? `${attempt.summary.totalTimeTaken}s`
-                          : formatDuration(attempt.timing?.startedAt, attempt.timing?.submittedAt)
-                        }
+                        {(() => {
+                          const totalSeconds = attempt.summary?.totalTimeTaken;
+                          if (totalSeconds === undefined || totalSeconds === null) return 'N/A';
+                          if (totalSeconds === 0) return '0s';
+                          
+                          const minutes = Math.floor(totalSeconds / 60);
+                          const seconds = totalSeconds % 60;
+                          
+                          if (minutes > 0 && seconds > 0) {
+                            return `${minutes}m ${seconds}s`;
+                          } else if (minutes > 0) {
+                            return `${minutes}m`;
+                          } else {
+                            return `${seconds}s`;
+                          }
+                        })()}
                       </td>
                       <td>
                         <div className="score-display">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Plus, Search, Edit, Trash2, Eye, X, Users, Link as LinkIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,9 @@ export default function Parents() {
     name: '',
     email: '',
     phone: '',
+    countryCode: '+91',
+    whatsappNumber: '',
+    whatsappCountryCode: '+91',
     password: '',
     address: '',
     photo: null,
@@ -66,20 +69,71 @@ export default function Parents() {
     setFilteredParents(filtered);
   };
 
+  // Helper function to format WhatsApp number correctly
+  const formatWhatsAppNumber = (whatsappNumber) => {
+    if (!whatsappNumber) return null;
+    
+    let digits = whatsappNumber.replace(/\D/g, '');
+    
+    if (digits.length > 12) {
+      const phoneNumber = digits.slice(-10);
+      digits = '91' + phoneNumber;
+    }
+    else if (digits.startsWith('91') && digits.length === 12) {
+      digits = digits;
+    }
+    else if (digits.length === 10) {
+      digits = '91' + digits;
+    }
+    else if (digits.startsWith('91') && digits.length < 12) {
+      return null;
+    }
+    
+    return digits;
+  };
+
   const handleAddParent = () => {
     setModalMode('create');
     setSelectedParent(null);
-    setFormData({ name: '', email: '', phone: '', password: '', address: '', photo: null });
+    setFormData({ name: '', email: '', phone: '', countryCode: '+91', whatsappNumber: '', whatsappCountryCode: '+91', password: '', address: '', photo: null });
     setShowModal(true);
   };
 
   const handleEditParent = (parent) => {
     setModalMode('edit');
     setSelectedParent(parent);
+    
+    // Extract country code from phone if it exists
+    let phoneNumber = parent.phone || '';
+    let countryCode = '+91';
+    
+    if (phoneNumber.startsWith('+')) {
+      const match = phoneNumber.match(/^(\+\d{1,4})/);
+      if (match) {
+        countryCode = match[1];
+        phoneNumber = phoneNumber.substring(countryCode.length);
+      }
+    }
+    
+    // Extract country code from whatsapp if it exists
+    let whatsappNum = parent.whatsappNumber || '';
+    let whatsappCode = '+91';
+    
+    if (whatsappNum.startsWith('+')) {
+      const match = whatsappNum.match(/^(\+\d{1,4})/);
+      if (match) {
+        whatsappCode = match[1];
+        whatsappNum = whatsappNum.substring(whatsappCode.length);
+      }
+    }
+    
     setFormData({
       name: parent.name || '',
       email: parent.email || '',
-      phone: parent.phone || '',
+      phone: phoneNumber,
+      countryCode: countryCode,
+      whatsappNumber: whatsappNum,
+      whatsappCountryCode: whatsappCode,
       password: '',
       address: parent.address || '',
       photo: null,
@@ -118,31 +172,45 @@ export default function Parents() {
     e.preventDefault();
 
     try {
+      // Combine country code with phone number
+      const fullPhone = formData.phone ? `${formData.countryCode}${formData.phone}` : '';
+      const fullWhatsapp = formData.whatsappNumber ? `${formData.whatsappCountryCode}${formData.whatsappNumber}` : '';
+      
+      const dataToSubmit = { 
+        ...formData, 
+        phone: fullPhone,
+        whatsappNumber: fullWhatsapp || undefined
+      };
+      delete dataToSubmit.countryCode;
+      delete dataToSubmit.whatsappCountryCode;
+      
       if (modalMode === 'create') {
-        await parentsAPI.createParent(formData);
+        await parentsAPI.createParent(dataToSubmit);
       } else if (modalMode === 'edit') {
         // If photo is being updated, send as FormData
-        if (formData.photo) {
+        if (dataToSubmit.photo) {
           const formDataToSend = new FormData();
-          formDataToSend.append('name', formData.name);
-          formDataToSend.append('email', formData.email);
-          formDataToSend.append('phone', formData.phone);
-          if (formData.password) {
-            formDataToSend.append('password', formData.password);
+          formDataToSend.append('name', dataToSubmit.name);
+          formDataToSend.append('email', dataToSubmit.email);
+          formDataToSend.append('phone', dataToSubmit.phone);
+          if (fullWhatsapp) {
+            formDataToSend.append('whatsappNumber', fullWhatsapp);
           }
-          if (formData.address) {
-            formDataToSend.append('address', formData.address);
+          if (dataToSubmit.password) {
+            formDataToSend.append('password', dataToSubmit.password);
           }
-          formDataToSend.append('photo', formData.photo);
+          if (dataToSubmit.address) {
+            formDataToSend.append('address', dataToSubmit.address);
+          }
+          formDataToSend.append('photo', dataToSubmit.photo);
           await parentsAPI.updateParent(selectedParent._id, formDataToSend);
         } else {
           // Send as JSON if no photo
-          const dataToSend = { ...formData };
-          delete dataToSend.photo;
-          if (!dataToSend.password) {
-            delete dataToSend.password;
+          delete dataToSubmit.photo;
+          if (!dataToSubmit.password) {
+            delete dataToSubmit.password;
           }
-          await parentsAPI.updateParent(selectedParent._id, dataToSend);
+          await parentsAPI.updateParent(selectedParent._id, dataToSubmit);
         }
       }
 
@@ -215,6 +283,7 @@ export default function Parents() {
                   <th>Parent Name</th>
                   <th>Email</th>
                   <th>Phone</th>
+                  <th>WhatsApp</th>
                   <th>Children</th>
                   <th>Registered</th>
                   <th>Actions</th>
@@ -258,6 +327,36 @@ export default function Parents() {
                       </td>
                       <td className="parent-email">{parent.email}</td>
                       <td>{parent.phone}</td>
+                      <td>
+                        {parent.whatsappNumber ? (
+                          <a 
+                            href={`https://api.whatsapp.com/send?phone=${formatWhatsAppNumber(parent.whatsappNumber)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ 
+                              color: '#25D366', 
+                              fontWeight: '600',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              textDecoration: 'none',
+                              cursor: 'pointer',
+                              transition: 'opacity 0.2s',
+                              fontSize: '0.875rem'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.7'}
+                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            title={`Chat on WhatsApp: ${parent.whatsappNumber}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                            </svg>
+                            {parent.whatsappNumber}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-gray-400">Not set</span>
+                        )}
+                      </td>
                       <td>
                         <div className="children-list">
                           {parent.children && parent.children.length > 0 ? (
@@ -412,13 +511,94 @@ export default function Parents() {
 
                   <div className="form-group">
                     <label>Phone *</label>
-                    <Input
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      required
-                      placeholder="+91 1234567890"
-                    />
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <select
+                        name="countryCode"
+                        value={formData.countryCode}
+                        onChange={handleInputChange}
+                        style={{
+                          width: '110px',
+                          padding: '8px 12px',
+                          border: '1px solid #d1d5db',
+                          borderRadius: '6px',
+                          fontSize: '14px',
+                          backgroundColor: 'white',
+                          cursor: 'pointer',
+                          outline: 'none',
+                        }}
+                      >
+                        <option value="+91">IN +91</option>
+                        <option value="+1">US +1</option>
+                        <option value="+44">GB +44</option>
+                        <option value="+61">AU +61</option>
+                        <option value="+81">JP +81</option>
+                        <option value="+86">CN +86</option>
+                        <option value="+33">FR +33</option>
+                        <option value="+49">DE +49</option>
+                        <option value="+7">RU +7</option>
+                        <option value="+55">BR +55</option>
+                        <option value="+27">ZA +27</option>
+                        <option value="+971">AE +971</option>
+                        <option value="+65">SG +65</option>
+                        <option value="+60">MY +60</option>
+                        <option value="+92">PK +92</option>
+                        <option value="+880">BD +880</option>
+                        <option value="+94">LK +94</option>
+                        <option value="+977">NP +977</option>
+                      </select>
+                      <Input
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        required
+                        placeholder="1234567890"
+                        style={{ flex: 1 }}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-gray-500">Select country code and enter phone number</p>
+                  </div>
+
+                  {/* WhatsApp Number Field */}
+                  <div className="form-group">
+                    <label>WhatsApp Number (Optional)</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <select
+                        name="whatsappCountryCode"
+                        value={formData.whatsappCountryCode || '+91'}
+                        onChange={handleInputChange}
+                        style={{
+                          width: '120px',
+                          padding: '8px 12px',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: '6px',
+                          fontSize: '14px',
+                          backgroundColor: 'white',
+                          cursor: 'pointer',
+                          outline: 'none',
+                        }}
+                      >
+                        <option value="+91">IN +91</option>
+                        <option value="+1">US +1</option>
+                        <option value="+44">GB +44</option>
+                        <option value="+61">AU +61</option>
+                        <option value="+971">AE +971</option>
+                        <option value="+65">SG +65</option>
+                        <option value="+60">MY +60</option>
+                        <option value="+92">PK +92</option>
+                        <option value="+880">BD +880</option>
+                        <option value="+94">LK +94</option>
+                        <option value="+977">NP +977</option>
+                      </select>
+                      <Input
+                        type="tel"
+                        name="whatsappNumber"
+                        value={formData.whatsappNumber || ''}
+                        onChange={handleInputChange}
+                        placeholder="Enter WhatsApp number"
+                        style={{ flex: 1 }}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-gray-500">Leave blank if same as phone number</p>
                   </div>
 
                   <div className="form-group">
@@ -489,3 +669,4 @@ export default function Parents() {
     </div>
   );
 }
+

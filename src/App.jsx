@@ -11,6 +11,7 @@ import Subjects from './pages/Subjects/Subjects';
 import ExamTypes from './pages/ExamTypes/ExamTypes';
 import Questions from './pages/Questions/Questions';
 import Exams from './pages/Exams/Exams';
+import ExamDetails from './pages/ExamDetails/ExamDetails';
 // import ExamRules from './pages/ExamRules/ExamRules';
 import ExamAttempts from './pages/ExamAttempts/ExamAttempts';
 import Results from './pages/Results/Results';
@@ -42,6 +43,9 @@ import CertificateGeneration from './pages/CertificateGeneration/CertificateGene
 import Teachers from './pages/Teachers/Teachers';
 import PasswordReset from './pages/PasswordReset/PasswordReset';
 import ReattemptRequests from './pages/ReattemptRequests/ReattemptRequests';
+import Classes from './pages/Classes/Classes';
+import Batches from './pages/Batches/Batches';
+import Levels from './pages/Levels/Levels';
 // import StudentExamReset from './pages/StudentExamReset/StudentExamReset';
 
 function App() {
@@ -72,10 +76,14 @@ function App() {
           <Route path="categories" element={<Categories />} />
           <Route path="subcategories" element={<SubCategories />} />
           <Route path="subjects" element={<Subjects />} />
+          <Route path="classes" element={<Classes />} />
+          <Route path="batches" element={<Batches />} />
+          <Route path="levels" element={<Levels />} />
           <Route path="exam-types" element={<ExamTypes />} />
           <Route path="questions" element={<Questions />} />
           {/* <Route path="question-papers" element={<QuestionPapers />} /> */}
           <Route path="exams" element={<Exams />} />
+          <Route path="exams/:examId" element={<ExamDetails />} />
           {/* <Route path="exam-rules" element={<ExamRules />} /> */}
           <Route path="exam-levels" element={<ExamLevels />} />
           <Route path="exam-attempts" element={<ExamAttempts />} />

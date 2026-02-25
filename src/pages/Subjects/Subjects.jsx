@@ -126,7 +126,12 @@ export default function Subjects() {
     const matchesCategory = filterCategory
       ? (subject.category?._id || subject.category) === filterCategory
       : true;
-    return matchesSearch && matchesCategory;
+    
+    // Hide subjects whose category or subcategory has been deleted
+    const hasValidCategory = subject.category?.name || categories.find(cat => cat._id === subject.category);
+    const hasValidSubCategory = subject.subCategory?.name || subCategories.find(sub => sub._id === subject.subCategory);
+    
+    return matchesSearch && matchesCategory && hasValidCategory && hasValidSubCategory;
   });
 
   const getCategoryName = (categoryId) => {
@@ -208,10 +213,12 @@ export default function Subjects() {
                 <div className="subject-info">
                   <h3 className="subject-name">{subject.name}</h3>
                   <p className="subject-category">
-                    {subject.category?.name || getCategoryName(subject.category)}
+                    <span style={{ fontSize: '11px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Category: </span>
+                    {subject.category?.name || getCategoryName(subject.category) || 'Unknown'}
                   </p>
                   <p className="subject-subcategory">
-                    {subject.subCategory?.name || getSubCategoryName(subject.subCategory)}
+                    <span style={{ fontSize: '11px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Sub Category: </span>
+                    {subject.subCategory?.name || getSubCategoryName(subject.subCategory) || 'Unknown'}
                   </p>
                 </div>
               </div>
@@ -335,6 +342,31 @@ export default function Subjects() {
                 >
                   Cancel
                 </Button>
+                {editingSubject && (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      // Keep same category and subcategory, but reset for new subject
+                      const currentCategory = formData.category;
+                      const currentSubCategory = formData.subCategory;
+                      setEditingSubject(null);
+                      setFormData({
+                        name: '',
+                        category: currentCategory,
+                        subCategory: currentSubCategory,
+                        isActive: true,
+                      });
+                      setSelectedCategory(currentCategory);
+                      // Modal stays open with same category/subcategory
+                    }}
+                    variant="outline"
+                    className="btn-secondary"
+                    style={{ marginLeft: 'auto', marginRight: '8px' }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    Another Subject
+                  </Button>
+                )}
                 <Button type="submit" className="btn-submit">
                   {editingSubject ? 'Update Subject' : 'Create Subject'}
                 </Button>

@@ -8,7 +8,11 @@ import * as categoryAPI from "@/api/category.api";
 import * as subCategoryAPI from "@/api/subCategory.api";
 import * as subjectAPI from "@/api/subject.api";
 import * as resultAPI from "@/api/result.api";
+import * as classAPI from "@/api/class.api";
+import * as batchAPI from "@/api/batch.api";
+import * as levelAPI from "@/api/level.api";
 import { useNavigate } from "react-router-dom";
+import RichTextEditor from "@/components/RichTextEditor/RichTextEditor";
 import "./Exams.css";
 
 const formatDateTime = (date) => {
@@ -53,10 +57,14 @@ export default function Exams() {
   const [categories, setCategories] = useState([]);
   const [subCategories, setSubCategories] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [batches, setBatches] = useState([]);
+  const [levels, setLevels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
 
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -71,6 +79,7 @@ export default function Exams() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    instructions: '',
     category: '',
     subCategory: '',
     subject: '',
@@ -78,6 +87,12 @@ export default function Exams() {
     totalMarks: 100,
     negativeMarking: 0,
     fee: 0,
+    minAge: '',
+    maxAge: '',
+    allowedClasses: [],
+    batches: [],
+    level: '',
+    isCommonExam: false,
     levelsEnabled: false,
     totalLevels: 1,
     isMock: false,
@@ -116,6 +131,18 @@ export default function Exams() {
 
   useEffect(() => {
     let filtered = [...exams];
+    
+    // Filter out exams with deleted categories, subcategories, or subjects (unless showing history)
+    if (!showHistory) {
+      filtered = filtered.filter(exam => {
+        const hasValidCategory = exam.category?.name || categories.find(cat => cat._id === exam.category);
+        const hasValidSubCategory = !exam.subCategory || exam.subCategory?.name || subCategories.find(sub => sub._id === exam.subCategory);
+        const hasValidSubject = exam.subject?.name || subjects.find(subj => subj._id === exam.subject);
+        
+        return hasValidCategory && hasValidSubCategory && hasValidSubject;
+      });
+    }
+    
     if (searchTerm) {
       filtered = filtered.filter(exam =>
         exam.title?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -128,22 +155,28 @@ export default function Exams() {
       filtered = filtered.filter(exam => exam.category?._id === categoryFilter);
     }
     setFilteredExams(filtered);
-  }, [exams, searchTerm, statusFilter, categoryFilter]);
+  }, [exams, searchTerm, statusFilter, categoryFilter, categories, subCategories, subjects, showHistory]);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [examsData, categoriesData, subCategoriesData, subjectsData] = await Promise.all([
+      const [examsData, categoriesData, subCategoriesData, subjectsData, classesData, batchesData, levelsData] = await Promise.all([
         examAPI.getAllExams(),
         categoryAPI.getAllCategories(),
         subCategoryAPI.getAllSubCategories(),
         subjectAPI.getAllSubjects(),
+        classAPI.getAllClasses(),
+        batchAPI.getAllBatches(),
+        levelAPI.getAllLevels(),
       ]);
 
       setExams(examsData || []);
       setCategories(categoriesData || []);
       setSubCategories(subCategoriesData || []);
       setSubjects(subjectsData || []);
+      setClasses(classesData || []);
+      setBatches(batchesData || []);
+      setLevels(levelsData || []);
 
       // Debug: Check the actual time data from database
       if (examsData && examsData.length > 0) {
@@ -175,8 +208,9 @@ export default function Exams() {
   const handleAddNew = () => {
     setSelectedExam(null);
     setFormData({
-      title: '', description: '', category: '', subCategory: '', subject: '',
+      title: '', description: '', instructions: '', category: '', subCategory: '', subject: '',
       duration: 60, totalMarks: 100, negativeMarking: 0, fee: 0,
+      minAge: '', maxAge: '', allowedClasses: [], batches: [], level: '', isCommonExam: false,
       levelsEnabled: false, totalLevels: 1, isMock: false, maxAttempts: 1,
       showInstantResult: false, fullscreenRequired: true, tabSwitchLimit: 3,
       cameraRequired: false, microphoneRequired: false,
@@ -198,6 +232,7 @@ export default function Exams() {
     setFormData({
       title: exam.title || '',
       description: exam.description || '',
+      instructions: exam.instructions || '',
       category: exam.category?._id || '',
       subCategory: exam.subCategory?._id || '',
       subject: exam.subject?._id || '',
@@ -289,13 +324,29 @@ export default function Exams() {
         ...formData,
         startTime: formData.startTime ? new Date(formData.startTime).toISOString() : undefined,
         endTime: formData.endTime ? new Date(formData.endTime).toISOString() : undefined,
+        // Convert empty strings to undefined for optional fields
+        minAge: formData.minAge ? parseInt(formData.minAge) : undefined,
+        maxAge: formData.maxAge ? parseInt(formData.maxAge) : undefined,
+        level: formData.level || undefined,
       };
+
+      // If common exam, remove class/batch/subcategory restrictions
+      if (dataToSend.isCommonExam) {
+        delete dataToSend.allowedClasses;
+        delete dataToSend.batches;
+        delete dataToSend.subCategory;
+      } else {
+        // Only send arrays if they have values
+        if (dataToSend.allowedClasses?.length === 0) delete dataToSend.allowedClasses;
+        if (dataToSend.batches?.length === 0) delete dataToSend.batches;
+      }
 
       // Remove undefined values
       Object.keys(dataToSend).forEach(key =>
         dataToSend[key] === undefined && delete dataToSend[key]
       );
 
+      console.log('Creating exam with data:', dataToSend);
       await examAPI.createExam(dataToSend);
       alert('Exam created!');
       setShowCreateModal(false);
@@ -570,6 +621,14 @@ export default function Exams() {
                 <option value="">All Categories</option>
                 {categories.map(cat => (<option key={cat._id} value={cat._id}>{cat.name}</option>))}
               </select>
+              <Button 
+                onClick={() => setShowHistory(!showHistory)} 
+                variant={showHistory ? "default" : "outline"}
+                className={showHistory ? "bg-orange-600 hover:bg-orange-700 text-white" : ""}
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                {showHistory ? '👁️ Showing All' : '📜 See History'}
+              </Button>
             </div>
           </div>
         </CardContent>
@@ -618,11 +677,17 @@ export default function Exams() {
                       <td className="text-sm">{formatDateTime(exam.startTime)}</td>
                       <td>
                         <div className="action-buttons">
-                          {/* Edit Button */}
-                          {/* <Button size="sm" variant="ghost" onClick={() => handleEdit(exam)} title="Edit" className="flex items-center gap-1">
-                            <Edit size={14} />
-                            <span className="text-xs">Edit</span>
-                          </Button> */}
+                          {/* See Details Button */}
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => navigate(`/admin/exams/${exam._id}`)} 
+                            title="See Details" 
+                            className="flex items-center gap-1 text-indigo-600 hover:text-indigo-700"
+                          >
+                            <FileText size={14} />
+                            <span className="text-xs">Details</span>
+                          </Button>
 
                           {/* Schedule Button */}
                           <Button size="sm" variant="ghost" onClick={() => handleSchedule(exam)} title="Schedule" className="flex items-center gap-1">
@@ -706,74 +771,233 @@ export default function Exams() {
       {/* Create Modal */}
       {showCreateModal && (
         <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Create Exam</h2>
+          <div className="modal-content" style={{ maxWidth: '900px', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ position: 'sticky', top: 0, backgroundColor: 'white', zIndex: 10, borderBottom: '1px solid #e5e7eb' }}>
+              <h2 className="modal-title">Create New Exam</h2>
               <button onClick={() => setShowCreateModal(false)} className="modal-close">×</button>
             </div>
-            <form onSubmit={handleSubmitCreate} className="modal-body">
-              <div className="form-grid">
-                <div className="col-span-2 form-group">
-                  <label className="form-label">Title *</label>
-                  <input type="text" name="title" value={formData.title} onChange={handleFormChange} className="form-input" required />
+            <form onSubmit={handleSubmitCreate} className="modal-body" style={{ padding: '24px' }}>
+              {/* Basic Information Section */}
+              <div style={{ marginBottom: '32px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  📝 Basic Information
+                </h3>
+                <div className="form-grid">
+                  <div className="col-span-2 form-group">
+                    <label className="form-label">Title *</label>
+                    <input type="text" name="title" value={formData.title} onChange={handleFormChange} className="form-input" required placeholder="Enter exam title" />
+                  </div>
+                  <div className="col-span-2 form-group">
+                    <label className="form-label">Description</label>
+                    <textarea name="description" value={formData.description} onChange={handleFormChange} className="form-input" rows="3" placeholder="Brief description of the exam" />
+                  </div>
                 </div>
-                <div className="col-span-2 form-group">
-                  <label className="form-label">Description</label>
-                  <textarea name="description" value={formData.description} onChange={handleFormChange} className="form-input" rows="3" />
-                </div>
+              </div>
+
+              {/* Exam Instructions Section */}
+              <div style={{ marginBottom: '32px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  📋 Exam Instructions
+                </h3>
                 <div className="form-group">
-                  <label className="form-label">Category *</label>
-                  <select name="category" value={formData.category} onChange={handleFormChange} className="form-input" required>
-                    <option value="">Select Category</option>
-                    {categories.map(cat => (<option key={cat._id} value={cat._id}>{cat.name}</option>))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Sub-Category</label>
-                  <select name="subCategory" value={formData.subCategory} onChange={handleFormChange} className="form-input">
-                    <option value="">Select Sub-Category</option>
-                    {subCategories.map(sub => (<option key={sub._id} value={sub._id}>{sub.name}</option>))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Subject *</label>
-                  <select name="subject" value={formData.subject} onChange={handleFormChange} className="form-input" required>
-                    <option value="">Select Subject</option>
-                    {subjects.map(subj => (<option key={subj._id} value={subj._id}>{subj.name}</option>))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Duration (min) *</label>
-                  <input type="number" name="duration" value={formData.duration} onChange={handleFormChange} className="form-input" min="1" required />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Total Marks</label>
-                  <input type="number" name="totalMarks" value={formData.totalMarks} onChange={handleFormChange} className="form-input" min="0" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Negative Marking</label>
-                  <input type="number" name="negativeMarking" value={formData.negativeMarking} onChange={handleFormChange} className="form-input" min="0" step="0.25" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Portal Start Time</label>
-                  <input
-                    type="datetime-local"
-                    name="startTime"
-                    value={formData.startTime}
-                    onChange={handleFormChange}
-                    className="form-input"
+                  <label className="form-label" style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px', display: 'block' }}>
+                    Instructions for Students
+                  </label>
+                  <RichTextEditor
+                    value={formData.instructions}
+                    onChange={(value) => setFormData({ ...formData, instructions: value })}
+                    placeholder="Enter detailed exam instructions here...
+
+Example:
+General Instructions:
+• Please read all instructions carefully before starting
+• Total duration: [X] minutes
+• Total marks: [X]
+
+Personal Belongings:
+• Calculators are allowed
+• Mobile phones must be switched off
+
+Examination Rules:
+• Do not leave the examination hall without permission
+• Maintain silence during the exam"
+                    minHeight="300px"
                   />
+                  <p className="text-xs text-gray-500 mt-2" style={{ fontStyle: 'italic' }}>
+                    💡 Use the toolbar above to format text (bold, italic, lists, colors, etc.). These instructions will be displayed to students before they start the exam.
+                  </p>
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Portal End Time</label>
-                  <input
-                    type="datetime-local"
-                    name="endTime"
-                    value={formData.endTime}
-                    onChange={handleFormChange}
-                    className="form-input"
-                  />
+              </div>
+
+              {/* Category & Subject Section */}
+              <div style={{ marginBottom: '32px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  📚 Category & Subject
+                </h3>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label className="form-label">Category *</label>
+                    <select name="category" value={formData.category} onChange={handleFormChange} className="form-input" required>
+                      <option value="">Select Category</option>
+                      {categories.map(cat => (<option key={cat._id} value={cat._id}>{cat.name}</option>))}
+                    </select>
+                  </div>
+                  {!formData.isCommonExam && (
+                    <div className="form-group">
+                      <label className="form-label">Sub-Category</label>
+                      <select name="subCategory" value={formData.subCategory} onChange={handleFormChange} className="form-input">
+                        <option value="">Select Sub-Category</option>
+                        {subCategories.map(sub => (<option key={sub._id} value={sub._id}>{sub.name}</option>))}
+                      </select>
+                    </div>
+                  )}
+                  <div className="form-group">
+                    <label className="form-label">Subject *</label>
+                    <select name="subject" value={formData.subject} onChange={handleFormChange} className="form-input" required>
+                      <option value="">Select Subject</option>
+                      {subjects.map(subj => (<option key={subj._id} value={subj._id}>{subj.name}</option>))}
+                    </select>
+                  </div>
                 </div>
+              </div>
+
+              {/* Exam Configuration Section */}
+              <div style={{ marginBottom: '32px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  ⚙️ Exam Configuration
+                </h3>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label className="form-label">Duration (min) *</label>
+                    <input type="number" name="duration" value={formData.duration} onChange={handleFormChange} className="form-input" min="1" required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Total Marks</label>
+                    <input type="number" name="totalMarks" value={formData.totalMarks} onChange={handleFormChange} className="form-input" min="0" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Negative Marking</label>
+                    <input type="number" name="negativeMarking" value={formData.negativeMarking} onChange={handleFormChange} className="form-input" min="0" step="0.25" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Fee</label>
+                    <input type="number" name="fee" value={formData.fee} onChange={handleFormChange} className="form-input" min="0" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Eligibility Section */}
+              <div style={{ marginBottom: '32px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  👥 Eligibility Criteria
+                </h3>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label className="form-label">Min Age</label>
+                    <input type="number" name="minAge" value={formData.minAge} onChange={handleFormChange} className="form-input" min="1" max="100" placeholder="e.g., 12" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Max Age</label>
+                    <input type="number" name="maxAge" value={formData.maxAge} onChange={handleFormChange} className="form-input" min="1" max="100" placeholder="e.g., 18" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Level</label>
+                    <select name="level" value={formData.level} onChange={handleFormChange} className="form-input">
+                      <option value="">Select Level</option>
+                      {levels.map(lvl => (<option key={lvl._id} value={lvl._id}>{lvl.name}</option>))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="checkbox-label">
+                      <input type="checkbox" name="isCommonExam" checked={formData.isCommonExam} onChange={handleFormChange} />
+                      <span>Common Exam (Visible to All)</span>
+                    </label>
+                  </div>
+                  
+                  {!formData.isCommonExam && (
+                    <>
+                      <div className="col-span-2 form-group">
+                        <label className="form-label">Allowed Classes (Select Multiple)</label>
+                        <div className="grid grid-cols-3 gap-2 mt-2">
+                          {classes.map(cls => (
+                            <label key={cls._id} className="flex items-center space-x-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={formData.allowedClasses.includes(cls._id)}
+                                onChange={(e) => {
+                                  const newClasses = e.target.checked
+                                    ? [...formData.allowedClasses, cls._id]
+                                    : formData.allowedClasses.filter(id => id !== cls._id);
+                                  setFormData({ ...formData, allowedClasses: newClasses });
+                                }}
+                                className="rounded"
+                              />
+                              <span className="text-sm">{cls.name}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      <div className="col-span-2 form-group">
+                        <label className="form-label">Batches (Select Multiple)</label>
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                          {batches.map(batch => (
+                            <label key={batch._id} className="flex items-center space-x-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={formData.batches.includes(batch._id)}
+                                onChange={(e) => {
+                                  const newBatches = e.target.checked
+                                    ? [...formData.batches, batch._id]
+                                    : formData.batches.filter(id => id !== batch._id);
+                                  setFormData({ ...formData, batches: newBatches });
+                                }}
+                                className="rounded"
+                              />
+                              <span className="text-sm">{batch.name}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Scheduling Section */}
+              <div style={{ marginBottom: '32px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  📅 Scheduling
+                </h3>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label className="form-label">Portal Start Time</label>
+                    <input
+                      type="datetime-local"
+                      name="startTime"
+                      value={formData.startTime}
+                      onChange={handleFormChange}
+                      className="form-input"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Portal End Time</label>
+                    <input
+                      type="datetime-local"
+                      name="endTime"
+                      value={formData.endTime}
+                      onChange={handleFormChange}
+                      className="form-input"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Advanced Settings Section */}
+              <div style={{ marginBottom: '24px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
+                  🔧 Advanced Settings
+                </h3>
                 <div className="col-span-2 form-group">
                   <div className="checkbox-group">
                     <label className="checkbox-label">
@@ -805,12 +1029,21 @@ export default function Exams() {
                       <input type="checkbox" name="fullscreenRequired" checked={formData.fullscreenRequired} onChange={handleFormChange} />
                       <span>Fullscreen</span>
                     </label>
+                    <label className="checkbox-label">
+                      <input type="checkbox" name="cameraRequired" checked={formData.cameraRequired} onChange={handleFormChange} />
+                      <span>📷 Camera Required</span>
+                    </label>
+                    <label className="checkbox-label">
+                      <input type="checkbox" name="microphoneRequired" checked={formData.microphoneRequired} onChange={handleFormChange} />
+                      <span>🎤 Microphone Required</span>
+                    </label>
                   </div>
                 </div>
               </div>
-              <div className="modal-footer">
+
+              <div className="modal-footer" style={{ position: 'sticky', bottom: 0, backgroundColor: 'white', padding: '16px 0', borderTop: '1px solid #e5e7eb', marginTop: '24px' }}>
                 <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                <Button type="submit" className="btn-primary">Create</Button>
+                <Button type="submit" className="btn-primary">Create Exam</Button>
               </div>
             </form>
           </div>
@@ -834,6 +1067,15 @@ export default function Exams() {
                 <div className="col-span-2 form-group">
                   <label className="form-label">Description</label>
                   <textarea name="description" value={formData.description} onChange={handleFormChange} className="form-input" rows="3" />
+                </div>
+                <div className="col-span-2 form-group">
+                  <label className="form-label">Exam Instructions</label>
+                  <RichTextEditor
+                    value={formData.instructions}
+                    onChange={(value) => setFormData({ ...formData, instructions: value })}
+                    placeholder="Enter exam instructions..."
+                    minHeight="250px"
+                  />
                 </div>
                 <div className="form-group">
                   <label className="form-label">Duration (min) *</label>
@@ -887,6 +1129,14 @@ export default function Exams() {
                         />
                       </div>
                     )}
+                    <label className="checkbox-label">
+                      <input type="checkbox" name="cameraRequired" checked={formData.cameraRequired} onChange={handleFormChange} />
+                      <span>📷 Camera Required</span>
+                    </label>
+                    <label className="checkbox-label">
+                      <input type="checkbox" name="microphoneRequired" checked={formData.microphoneRequired} onChange={handleFormChange} />
+                      <span>🎤 Microphone Required</span>
+                    </label>
                   </div>
                 </div>
               </div>

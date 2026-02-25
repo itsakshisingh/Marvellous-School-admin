@@ -1,0 +1,144 @@
+.rich-text-editor {
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: white;
+}
+
+.rte-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background-color: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.rte-toolbar-group {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px;
+  border-right: 1px solid #e5e7eb;
+}
+
+.rte-toolbar-group:last-child {
+  border-right: none;
+}
+
+.rte-btn {
+  padding: 6px 12px;
+  border: 1px solid #d1d5db;
+  background-color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  transition: all 0.2s;
+  min-width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rte-btn:hover {
+  background-color: #f3e8ff;
+  border-color: #8b5cf6;
+  color: #8b5cf6;
+}
+
+.rte-btn:active {
+  transform: scale(0.95);
+}
+
+.rte-content {
+  padding: 16px;
+  outline: none;
+  overflow-y: auto;
+  max-height: 500px;
+  line-height: 1.6;
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.rte-content:empty:before {
+  content: attr(data-placeholder);
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.rte-content:focus {
+  outline: none;
+}
+
+/* Content Styling */
+.rte-content h1 {
+  font-size: 2em;
+  font-weight: bold;
+  margin: 0.67em 0;
+}
+
+.rte-content h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin: 0.75em 0;
+}
+
+.rte-content h3 {
+  font-size: 1.17em;
+  font-weight: bold;
+  margin: 0.83em 0;
+}
+
+.rte-content p {
+  margin: 1em 0;
+}
+
+.rte-content ul,
+.rte-content ol {
+  margin: 1em 0;
+  padding-left: 40px;
+}
+
+.rte-content li {
+  margin: 0.5em 0;
+}
+
+.rte-content strong {
+  font-weight: bold;
+}
+
+.rte-content em {
+  font-style: italic;
+}
+
+.rte-content u {
+  text-decoration: underline;
+}
+
+.rte-content s {
+  text-decoration: line-through;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .rte-toolbar {
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .rte-toolbar-group {
+    padding: 0 4px;
+  }
+
+  .rte-btn {
+    padding: 4px 8px;
+    font-size: 12px;
+    min-width: 32px;
+  }
+
+  .rte-content {
+    padding: 12px;
+    font-size: 13px;
+  }
+}

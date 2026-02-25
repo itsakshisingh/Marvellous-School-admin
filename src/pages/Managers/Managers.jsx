@@ -23,6 +23,7 @@ export default function Managers() {
         email: '',
         password: '',
         phone: '',
+        countryCode: '+91',
         dob: '',
         photo: null,
     });
@@ -92,6 +93,7 @@ export default function Managers() {
             email: '',
             password: '',
             phone: '',
+            countryCode: '+91',
             dob: '',
             photo: null,
         });
@@ -125,11 +127,25 @@ export default function Managers() {
     const handleEditManager = (manager) => {
         setModalMode('edit');
         setSelectedManager(manager);
+        
+        // Extract country code from phone if it exists
+        let phoneNumber = manager.phone || '';
+        let countryCode = '+91';
+        
+        if (phoneNumber.startsWith('+')) {
+            const match = phoneNumber.match(/^(\+\d{1,4})/);
+            if (match) {
+                countryCode = match[1];
+                phoneNumber = phoneNumber.substring(countryCode.length);
+            }
+        }
+        
         setFormData({
             name: manager.name || '',
             email: manager.email || '',
             password: '', // Don't populate password for edit
-            phone: manager.phone || '',
+            phone: phoneNumber,
+            countryCode: countryCode,
             dob: manager.dob ? manager.dob.split('T')[0] : '', // Format date for input
             photo: null,
         });
@@ -154,6 +170,9 @@ export default function Managers() {
         e.preventDefault();
 
         try {
+            // Combine country code with phone number
+            const fullPhone = formData.countryCode + formData.phone;
+            
             if (modalMode === 'create') {
                 // Validate required fields
                 const requiredFields = ['name', 'email', 'password', 'phone', 'dob'];
@@ -164,7 +183,10 @@ export default function Managers() {
                     return;
                 }
 
-                await managerAPI.registerManager(formData);
+                await managerAPI.registerManager({
+                    ...formData,
+                    phone: fullPhone
+                });
                 alert('Manager registered successfully!');
             } else if (modalMode === 'edit') {
                 // Validate required fields for edit (password is optional)
@@ -181,7 +203,7 @@ export default function Managers() {
                     const formDataToSend = new FormData();
                     formDataToSend.append('name', formData.name);
                     formDataToSend.append('email', formData.email);
-                    formDataToSend.append('phone', formData.phone);
+                    formDataToSend.append('phone', fullPhone);
                     if (formData.password) {
                         formDataToSend.append('password', formData.password);
                     }
@@ -195,7 +217,7 @@ export default function Managers() {
                     const updateData = {
                         name: formData.name,
                         email: formData.email,
-                        phone: formData.phone,
+                        phone: fullPhone,
                     };
                     if (formData.password) {
                         updateData.password = formData.password;
@@ -523,15 +545,42 @@ export default function Managers() {
                                     <div className="form-row">
                                         <div className="form-group">
                                             <label>Phone *</label>
-                                            <Input
-                                                name="phone"
-                                                value={formData.phone}
-                                                onChange={handleInputChange}
-                                                required
-                                                placeholder="9876543210"
-                                                pattern="[0-9]{10}"
-                                                title="Please enter a valid 10-digit phone number"
-                                            />
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <select
+                                                    name="countryCode"
+                                                    value={formData.countryCode}
+                                                    onChange={handleInputChange}
+                                                    style={{
+                                                        width: '100px',
+                                                        padding: '8px',
+                                                        border: '1px solid #e5e7eb',
+                                                        borderRadius: '6px',
+                                                        fontSize: '14px'
+                                                    }}
+                                                >
+                                                    <option value="+91">🇮🇳 +91</option>
+                                                    <option value="+1">🇺🇸 +1</option>
+                                                    <option value="+44">🇬🇧 +44</option>
+                                                    <option value="+61">🇦🇺 +61</option>
+                                                    <option value="+971">🇦🇪 +971</option>
+                                                    <option value="+65">🇸🇬 +65</option>
+                                                    <option value="+60">🇲🇾 +60</option>
+                                                    <option value="+92">🇵🇰 +92</option>
+                                                    <option value="+880">🇧🇩 +880</option>
+                                                    <option value="+94">🇱🇰 +94</option>
+                                                    <option value="+977">🇳🇵 +977</option>
+                                                </select>
+                                                <Input
+                                                    name="phone"
+                                                    value={formData.phone}
+                                                    onChange={handleInputChange}
+                                                    required
+                                                    placeholder="9876543210"
+                                                    pattern="[0-9]{10}"
+                                                    title="Please enter a valid 10-digit phone number"
+                                                    style={{ flex: 1 }}
+                                                />
+                                            </div>
                                         </div>
                                         <div className="form-group">
                                             <label>

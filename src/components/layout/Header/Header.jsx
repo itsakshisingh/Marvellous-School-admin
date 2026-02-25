@@ -60,13 +60,13 @@ export default function Header({ onMenuClick, user }) {
             </div>
             <div className="avatar-more">5+</div>
           </div>
-          <button
+          {/* <button
             className="invite-btn"
             onClick={() => window.open('https://www.vbspu.ac.in/en', '_blank')}
           >
             <User className="h-4 w-4" />
             <span>Invite Students</span>
-          </button>
+          </button> */}
         </div>
 
         <Button

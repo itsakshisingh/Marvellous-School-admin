@@ -15,9 +15,6 @@ export default function Categories() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    minAge: '',
-    maxAge: '',
-    allowedClasses: [],
     isActive: true,
     image: null,
   });
@@ -48,19 +45,12 @@ export default function Categories() {
       const formDataToSend = new FormData();
       
       formDataToSend.append('name', formData.name);
-      formDataToSend.append('minAge', parseInt(formData.minAge));
-      formDataToSend.append('maxAge', parseInt(formData.maxAge));
       formDataToSend.append('isActive', formData.isActive);
       
       // Append optional fields
       if (formData.description && formData.description.trim() !== '') {
         formDataToSend.append('description', formData.description);
       }
-      
-      // Append allowedClasses array
-      formData.allowedClasses.forEach(className => {
-        formDataToSend.append('allowedClasses', className);
-      });
       
       // Append image if selected
       if (formData.image) {
@@ -105,9 +95,6 @@ export default function Categories() {
     setFormData({
       name: category.name,
       description: category.description || '',
-      minAge: category.minAge,
-      maxAge: category.maxAge,
-      allowedClasses: category.allowedClasses || [],
       isActive: category.isActive,
       image: null,
     });
@@ -118,21 +105,9 @@ export default function Categories() {
     setFormData({
       name: '',
       description: '',
-      minAge: '',
-      maxAge: '',
-      allowedClasses: [],
       isActive: true,
       image: null,
     });
-  };
-
-  const handleClassToggle = (className) => {
-    setFormData(prev => ({
-      ...prev,
-      allowedClasses: prev.allowedClasses.includes(className)
-        ? prev.allowedClasses.filter(c => c !== className)
-        : [...prev.allowedClasses, className]
-    }));
   };
 
   const filteredCategories = searchQuery
@@ -244,11 +219,6 @@ export default function Categories() {
                 <p className="category-description">
                   {category.description || 'No description available'}
                 </p>
-                <div className="category-stats">
-                  <span>Age: {category.minAge}-{category.maxAge}</span>
-                  <span>•</span>
-                  <span>{category.allowedClasses?.length || 0} Classes</span>
-                </div>
                 <div className="mt-2">
                   <span className={`px-2 py-1 rounded text-xs ${
                     category.isActive 
@@ -298,59 +268,6 @@ export default function Categories() {
                     placeholder="Category description"
                     rows="3"
                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block mb-1 text-sm font-medium">
-                      Min Age *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      max="25"
-                      value={formData.minAge}
-                      onChange={(e) => setFormData({ ...formData, minAge: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="6"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block mb-1 text-sm font-medium">
-                      Max Age *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      max="25"
-                      value={formData.maxAge}
-                      onChange={(e) => setFormData({ ...formData, maxAge: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="18"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block mb-2 text-sm font-medium">
-                    Allowed Classes *
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'].map(className => (
-                      <label key={className} className="flex items-center space-x-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={formData.allowedClasses.includes(className)}
-                          onChange={() => handleClassToggle(className)}
-                          className="rounded"
-                        />
-                        <span className="text-sm">{className}</span>
-                      </label>
-                    ))}
-                  </div>
                 </div>
 
                 <div>

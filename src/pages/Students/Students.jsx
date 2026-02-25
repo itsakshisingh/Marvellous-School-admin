@@ -25,6 +25,9 @@ export default function Students() {
     email: '',
     password: '',
     phone: '',
+    countryCode: '+91',
+    whatsappNumber: '',
+    whatsappCountryCode: '+91',
     dob: '',
     gender: 'male',
     className: '',
@@ -102,11 +105,45 @@ export default function Students() {
     setFilteredStudents(filtered);
   };
 
+  // Helper function to format WhatsApp number correctly
+  const formatWhatsAppNumber = (whatsappNumber) => {
+    if (!whatsappNumber) return null;
+    
+    // Remove all non-digit characters
+    let digits = whatsappNumber.replace(/\D/g, '');
+    
+    // If number has more than 12 digits, it means there are extra digits
+    // We need to extract the last 10 digits and add country code
+    if (digits.length > 12) {
+      // Take last 10 digits (the actual phone number)
+      const phoneNumber = digits.slice(-10);
+      // Add country code 91
+      digits = '91' + phoneNumber;
+    }
+    // If number starts with country code (91) and is exactly 12 digits, it's correct
+    else if (digits.startsWith('91') && digits.length === 12) {
+      // Already in correct format
+      digits = digits;
+    }
+    // If number is 10 digits (without country code), add 91
+    else if (digits.length === 10) {
+      digits = '91' + digits;
+    }
+    // If number starts with 91 but less than 12 digits, it's incomplete
+    else if (digits.startsWith('91') && digits.length < 12) {
+      // Invalid format, return null
+      return null;
+    }
+    
+    return digits;
+  };
+
   const handleAddStudent = () => {
     setModalMode('create');
     setSelectedStudent(null);
     setFormData({
-      name: '', username: '', email: '', password: '', phone: '', dob: '', gender: 'male',
+      name: '', username: '', email: '', password: '', phone: '', countryCode: '+91', 
+      whatsappNumber: '', whatsappCountryCode: '+91', dob: '', gender: 'male',
       className: '', schoolName: '', fatherName: '', billingAddress: '',
       competitionLevel: '', chooseLevel: '', chooseTerm: '', photo: null,
     });
@@ -116,12 +153,51 @@ export default function Students() {
   const handleEditStudent = (student) => {
     setModalMode('edit');
     setSelectedStudent(student);
+    
+    // Extract country code from phone if it exists
+    let phoneNumber = student.phone || '';
+    let countryCode = '+91';
+    
+    if (phoneNumber.startsWith('+')) {
+      // Extract country code (assuming format like +91XXXXXXXXXX)
+      const match = phoneNumber.match(/^(\+\d{1,4})/);
+      if (match) {
+        countryCode = match[1];
+        phoneNumber = phoneNumber.substring(countryCode.length);
+      }
+    }
+    
+    // Extract country code from whatsapp if it exists
+    let whatsappNum = student.whatsappNumber || '';
+    let whatsappCode = '+91';
+    
+    if (whatsappNum.startsWith('+')) {
+      const match = whatsappNum.match(/^(\+\d{1,4})/);
+      if (match) {
+        whatsappCode = match[1];
+        whatsappNum = whatsappNum.substring(whatsappCode.length);
+      }
+    }
+    
+    // Format date for input field (YYYY-MM-DD)
+    let formattedDob = '';
+    if (student.dob) {
+      const date = new Date(student.dob);
+      if (!isNaN(date.getTime())) {
+        // Format as YYYY-MM-DD for input type="date"
+        formattedDob = date.toISOString().split('T')[0];
+      }
+    }
+    
     setFormData({
       name: student.name || '',
       username: student.username || '',
       email: student.email || '',
-      phone: student.phone || '',
-      dob: student.dob || '',
+      phone: phoneNumber,
+      countryCode: countryCode,
+      whatsappNumber: whatsappNum,
+      whatsappCountryCode: whatsappCode,
+      dob: formattedDob,
       gender: student.gender || 'male',
       className: student.className || '',
       schoolName: student.schoolName || '',
@@ -185,6 +261,22 @@ export default function Students() {
     e.preventDefault();
 
     try {
+      // Validate phone number length (should be exactly 10 digits)
+      if (formData.phone && formData.phone.replace(/\D/g, '').length !== 10) {
+        alert('Phone number must be exactly 10 digits');
+        return;
+      }
+
+      // Validate WhatsApp number length (should be exactly 10 digits if provided)
+      if (formData.whatsappNumber && formData.whatsappNumber.replace(/\D/g, '').length !== 10) {
+        alert('WhatsApp number must be exactly 10 digits');
+        return;
+      }
+
+      // Combine country code with phone number
+      const fullPhone = formData.countryCode + formData.phone;
+      const fullWhatsapp = formData.whatsappNumber ? formData.whatsappCountryCode + formData.whatsappNumber : '';
+      
       if (modalMode === 'create') {
         // Validate required fields
         const requiredFields = ['name', 'username', 'email', 'password', 'phone', 'dob', 'className', 'schoolName'];
@@ -196,7 +288,11 @@ export default function Students() {
         }
 
         // Backend automatically sets role='student' and password='student@123'
-        await usersAPI.createStudent(formData);
+        await usersAPI.createStudent({
+          ...formData,
+          phone: fullPhone,
+          whatsappNumber: fullWhatsapp || undefined
+        });
         alert('Student created successfully!');
       } else if (modalMode === 'edit') {
         // Always send as FormData for consistency with backend API
@@ -206,7 +302,10 @@ export default function Students() {
         formDataToSend.append('name', formData.name);
         formDataToSend.append('username', formData.username);
         formDataToSend.append('email', formData.email);
-        formDataToSend.append('phone', formData.phone);
+        formDataToSend.append('phone', fullPhone);
+        if (fullWhatsapp) {
+          formDataToSend.append('whatsappNumber', fullWhatsapp);
+        }
         formDataToSend.append('dob', formData.dob);
         formDataToSend.append('gender', formData.gender);
         formDataToSend.append('className', formData.className);
@@ -347,6 +446,10 @@ export default function Students() {
               onChange={(e) => setClassFilter(e.target.value)}
             >
               <option value="all">All Classes</option>
+              <option value="1st">1st</option>
+              <option value="2nd">2nd</option>
+              <option value="3rd">3rd</option>
+              <option value="4th">4th</option>
               <option value="5th">5th</option>
               <option value="6th">6th</option>
               <option value="7th">7th</option>
@@ -355,6 +458,7 @@ export default function Students() {
               <option value="10th">10th</option>
               <option value="11th">11th</option>
               <option value="12th">12th</option>
+              <option value="None">None of this</option>
             </select>
           </div>
         </CardHeader>
@@ -366,6 +470,8 @@ export default function Students() {
                   <th>Student</th>
                   <th>Class</th>
                   <th>School</th>
+                  <th>Phone</th>
+                  <th>WhatsApp</th>
                   <th>Competition Level</th>
                   <th>Status</th>
                   <th>Actions</th>
@@ -374,7 +480,7 @@ export default function Students() {
               <tbody>
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="py-8 text-center text-gray-500">
+                    <td colSpan="7" className="py-8 text-center text-gray-500">
                       No students found
                     </td>
                   </tr>
@@ -411,6 +517,38 @@ export default function Students() {
                       </td>
                       <td>{student.className || 'N/A'}</td>
                       <td>{student.schoolName || 'N/A'}</td>
+                      <td>
+                        <div className="text-gray-700 text-sm">{student.phone || 'N/A'}</div>
+                      </td>
+                      <td>
+                        {student.whatsappNumber ? (
+                          <a 
+                            href={`https://api.whatsapp.com/send?phone=${formatWhatsAppNumber(student.whatsappNumber)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ 
+                              color: '#25D366', 
+                              fontWeight: '600',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              textDecoration: 'none',
+                              cursor: 'pointer',
+                              transition: 'opacity 0.2s'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.7'}
+                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            title={`Chat on WhatsApp: ${student.whatsappNumber}`}
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                            </svg>
+                            {student.whatsappNumber}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-gray-400">Not set</span>
+                        )}
+                      </td>
                       <td>
                         {student.competitionLevel ? (
                           <Badge className="text-purple-700 bg-purple-100">
@@ -504,8 +642,18 @@ export default function Students() {
                     <p className="font-medium">{selectedStudent?.phone}</p>
                   </div>
                   <div className="form-group">
+                    <label>WhatsApp Number</label>
+                    <p className="font-medium">{selectedStudent?.whatsappNumber || 'N/A'}</p>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
                     <label>Gender</label>
                     <p className="font-medium capitalize">{selectedStudent?.gender || 'N/A'}</p>
+                  </div>
+                  <div className="form-group">
+                    <label>Date of Birth</label>
+                    <p className="font-medium">{selectedStudent?.dob ? new Date(selectedStudent.dob).toLocaleDateString() : 'N/A'}</p>
                   </div>
                 </div>
                 <div className="form-row">
@@ -522,15 +670,9 @@ export default function Students() {
                   <label>Father's Name</label>
                   <p className="font-medium">{selectedStudent?.fatherName || 'N/A'}</p>
                 </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Competition Level</label>
-                    <p className="font-medium">{selectedStudent?.competitionLevel || 'N/A'}</p>
-                  </div>
-                  <div className="form-group">
-                    <label>Choose Level</label>
-                    <p className="font-medium">{selectedStudent?.chooseLevel || 'N/A'}</p>
-                  </div>
+                <div className="form-group">
+                  <label>Competition Level</label>
+                  <p className="font-medium">{selectedStudent?.competitionLevel || 'N/A'}</p>
                 </div>
               </div>
             ) : (
@@ -573,14 +715,82 @@ export default function Students() {
                     </div>
                     <div className="form-group">
                       <label>Phone *</label>
-                      <Input
-                        name="phone"
-                        value={formData.phone}
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <select
+                          name="countryCode"
+                          value={formData.countryCode}
+                          onChange={handleInputChange}
+                          style={{
+                            width: '100px',
+                            padding: '8px',
+                            border: '1px solid #e5e7eb',
+                            borderRadius: '6px',
+                            fontSize: '14px'
+                          }}
+                        >
+                          <option value="+91">🇮🇳 +91</option>
+                          <option value="+1">🇺🇸 +1</option>
+                          <option value="+44">🇬🇧 +44</option>
+                          <option value="+61">🇦🇺 +61</option>
+                          <option value="+971">🇦🇪 +971</option>
+                          <option value="+65">🇸🇬 +65</option>
+                          <option value="+60">🇲🇾 +60</option>
+                          <option value="+92">🇵🇰 +92</option>
+                          <option value="+880">🇧🇩 +880</option>
+                          <option value="+94">🇱🇰 +94</option>
+                          <option value="+977">🇳🇵 +977</option>
+                        </select>
+                        <Input
+                          name="phone"
+                          value={formData.phone}
+                          onChange={handleInputChange}
+                          required
+                          placeholder="9876543210"
+                          style={{ flex: 1 }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* WhatsApp Number field */}
+                  <div className="form-group">
+                    <label>WhatsApp Number (Optional)</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <select
+                        name="whatsappCountryCode"
+                        value={formData.whatsappCountryCode}
                         onChange={handleInputChange}
-                        required
+                        style={{
+                          width: '100px',
+                          padding: '8px',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: '6px',
+                          fontSize: '14px'
+                        }}
+                      >
+                        <option value="+91">🇮🇳 +91</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+44">🇬🇧 +44</option>
+                        <option value="+61">🇦🇺 +61</option>
+                        <option value="+971">🇦🇪 +971</option>
+                        <option value="+65">🇸🇬 +65</option>
+                        <option value="+60">🇲🇾 +60</option>
+                        <option value="+92">🇵🇰 +92</option>
+                        <option value="+880">🇧🇩 +880</option>
+                        <option value="+94">🇱🇰 +94</option>
+                        <option value="+977">🇳🇵 +977</option>
+                      </select>
+                      <Input
+                        name="whatsappNumber"
+                        value={formData.whatsappNumber}
+                        onChange={handleInputChange}
                         placeholder="9876543210"
+                        style={{ flex: 1 }}
                       />
                     </div>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Leave blank if same as phone number
+                    </p>
                   </div>
 
                   {/* Password field */}
@@ -637,6 +847,10 @@ export default function Students() {
                       required
                     >
                       <option value="">Select Class</option>
+                      <option value="1st">1st</option>
+                      <option value="2nd">2nd</option>
+                      <option value="3rd">3rd</option>
+                      <option value="4th">4th</option>
                       <option value="5th">5th</option>
                       <option value="6th">6th</option>
                       <option value="7th">7th</option>
@@ -645,6 +859,7 @@ export default function Students() {
                       <option value="10th">10th</option>
                       <option value="11th">11th</option>
                       <option value="12th">12th</option>
+                      <option value="None">None of this</option>
                     </select>
                   </div>
 
@@ -703,48 +918,20 @@ export default function Students() {
                     </p>
                   </div>
 
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>Competition Level</label>
-                      <select
-                        name="competitionLevel"
-                        value={formData.competitionLevel}
-                        onChange={handleInputChange}
-                      >
-                        <option value="">Select Level</option>
-                        <option value="State">State</option>
-                        <option value="National">National</option>
-                        <option value="International">International</option>
-                        <option value="Olympiad">Olympiad</option>
-                        <option value="Scholarship">Scholarship</option>
-                        <option value="Practice">Practice</option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>Choose Level</label>
-                      <select
-                        name="chooseLevel"
-                        value={formData.chooseLevel}
-                        onChange={handleInputChange}
-                      >
-                        <option value="">Select Level</option>
-                        <option value="Level 1">Level 1</option>
-                        <option value="Level 2">Level 2</option>
-                        <option value="Level 3">Level 3</option>
-                      </select>
-                    </div>
-                  </div>
-
                   <div className="form-group">
-                    <label>Choose Term</label>
+                    <label>Competition Level</label>
                     <select
-                      name="chooseTerm"
-                      value={formData.chooseTerm}
+                      name="competitionLevel"
+                      value={formData.competitionLevel}
                       onChange={handleInputChange}
                     >
-                      <option value="">Select Term</option>
-                      <option value="Term 1">Term 1</option>
-                      <option value="Term 2">Term 2</option>
+                      <option value="">Select Level</option>
+                      <option value="State">State</option>
+                      <option value="National">National</option>
+                      <option value="International">International</option>
+                      <option value="Olympiad">Olympiad</option>
+                      <option value="Scholarship">Scholarship</option>
+                      <option value="Practice">Practice</option>
                     </select>
                   </div>
                 </div>

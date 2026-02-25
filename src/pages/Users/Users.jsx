@@ -22,6 +22,9 @@ export default function Users() {
     name: '',
     email: '',
     phone: '',
+    countryCode: '+91', // Default India
+    whatsappNumber: '',
+    whatsappCountryCode: '+91',
     password: '',
     role: 'student',
     photo: null,
@@ -70,6 +73,34 @@ export default function Users() {
     setFilteredUsers(filtered);
   };
 
+  // Helper function to format WhatsApp number correctly
+  const formatWhatsAppNumber = (whatsappNumber) => {
+    if (!whatsappNumber) return null;
+    
+    // Remove all non-digit characters
+    let digits = whatsappNumber.replace(/\D/g, '');
+    
+    // If number has more than 12 digits, extract last 10 digits and add country code
+    if (digits.length > 12) {
+      const phoneNumber = digits.slice(-10);
+      digits = '91' + phoneNumber;
+    }
+    // If number starts with country code (91) and is exactly 12 digits, it's correct
+    else if (digits.startsWith('91') && digits.length === 12) {
+      digits = digits;
+    }
+    // If number is 10 digits (without country code), add 91
+    else if (digits.length === 10) {
+      digits = '91' + digits;
+    }
+    // If number starts with 91 but less than 12 digits, it's incomplete
+    else if (digits.startsWith('91') && digits.length < 12) {
+      return null;
+    }
+    
+    return digits;
+  };
+
   const handleDeleteUser = async (userId) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
 
@@ -114,17 +145,46 @@ export default function Users() {
   const handleAddUser = () => {
     setModalMode('create');
     setSelectedUser(null);
-    setFormData({ name: '', email: '', phone: '', password: '', role: 'student', photo: null });
+    setFormData({ name: '', email: '', phone: '', countryCode: '+91', password: '', role: 'student', photo: null });
     setShowModal(true);
   };
 
   const handleEditUser = (user) => {
     setModalMode('edit');
     setSelectedUser(user);
+    
+    // Extract country code from phone if it exists
+    let phoneNumber = user.phone || '';
+    let countryCode = '+91';
+    
+    if (phoneNumber.startsWith('+')) {
+      // Extract country code (assuming format like +91XXXXXXXXXX)
+      const match = phoneNumber.match(/^(\+\d{1,4})/);
+      if (match) {
+        countryCode = match[1];
+        phoneNumber = phoneNumber.substring(countryCode.length);
+      }
+    }
+    
+    // Extract country code from whatsapp if it exists
+    let whatsappNum = user.whatsappNumber || '';
+    let whatsappCode = '+91';
+    
+    if (whatsappNum.startsWith('+')) {
+      const match = whatsappNum.match(/^(\+\d{1,4})/);
+      if (match) {
+        whatsappCode = match[1];
+        whatsappNum = whatsappNum.substring(whatsappCode.length);
+      }
+    }
+    
     setFormData({
       name: user.name || '',
       email: user.email || '',
-      phone: user.phone || '',
+      phone: phoneNumber,
+      countryCode: countryCode,
+      whatsappNumber: whatsappNum,
+      whatsappCountryCode: whatsappCode,
       password: '',
       role: user.role || 'student',
       photo: null,
@@ -155,37 +215,51 @@ export default function Users() {
     e.preventDefault();
 
     try {
+      // Combine country code with phone number
+      const fullPhone = formData.phone ? `${formData.countryCode}${formData.phone}` : '';
+      const fullWhatsapp = formData.whatsappNumber ? `${formData.whatsappCountryCode}${formData.whatsappNumber}` : '';
+      
+      const dataToSubmit = { 
+        ...formData, 
+        phone: fullPhone,
+        whatsappNumber: fullWhatsapp || undefined
+      };
+      delete dataToSubmit.countryCode; // Remove countryCode as it's now part of phone
+      delete dataToSubmit.whatsappCountryCode; // Remove whatsappCountryCode as it's now part of whatsappNumber
+      
       if (modalMode === 'create') {
         // Determine which create endpoint to use based on role
-        if (formData.role === 'admin' || formData.role === 'super_admin') {
-          await usersAPI.createAdmin(formData);
-        } else if (formData.role === 'teacher') {
-          await usersAPI.createTeacher(formData);
+        if (dataToSubmit.role === 'admin' || dataToSubmit.role === 'super_admin') {
+          await usersAPI.createAdmin(dataToSubmit);
+        } else if (dataToSubmit.role === 'teacher') {
+          await usersAPI.createTeacher(dataToSubmit);
         } else {
-          await usersAPI.createStudent(formData);
+          await usersAPI.createStudent(dataToSubmit);
         }
         alert('User created successfully!');
       } else if (modalMode === 'edit') {
         // If photo is being updated, send as FormData
-        if (formData.photo) {
+        if (dataToSubmit.photo) {
           const formDataToSend = new FormData();
-          formDataToSend.append('name', formData.name);
-          formDataToSend.append('email', formData.email);
-          formDataToSend.append('phone', formData.phone);
-          formDataToSend.append('role', formData.role);
-          if (formData.password) {
-            formDataToSend.append('password', formData.password);
+          formDataToSend.append('name', dataToSubmit.name);
+          formDataToSend.append('email', dataToSubmit.email);
+          formDataToSend.append('phone', dataToSubmit.phone);
+          if (fullWhatsapp) {
+            formDataToSend.append('whatsappNumber', fullWhatsapp);
           }
-          formDataToSend.append('photo', formData.photo);
+          formDataToSend.append('role', dataToSubmit.role);
+          if (dataToSubmit.password) {
+            formDataToSend.append('password', dataToSubmit.password);
+          }
+          formDataToSend.append('photo', dataToSubmit.photo);
           await usersAPI.updateUser(selectedUser._id, formDataToSend);
         } else {
           // Send as JSON if no photo
-          const dataToSend = { ...formData };
-          delete dataToSend.photo; // Remove null photo field
-          if (!dataToSend.password) {
-            delete dataToSend.password; // Remove empty password
+          delete dataToSubmit.photo; // Remove null photo field
+          if (!dataToSubmit.password) {
+            delete dataToSubmit.password; // Remove empty password
           }
-          await usersAPI.updateUser(selectedUser._id, dataToSend);
+          await usersAPI.updateUser(selectedUser._id, dataToSubmit);
         }
         alert('User updated successfully!');
       }
@@ -354,6 +428,8 @@ export default function Users() {
                   <tr>
                     <th>User</th>
                     <th>Contact</th>
+                    <th>Phone</th>
+                    <th>WhatsApp</th>
                     <th>Password</th>
                     <th>Role</th>
                     <th>Status</th>
@@ -401,8 +477,40 @@ export default function Users() {
                       <td>
                         <div className="user-contact">
                           <div>{user.email || 'N/A'}</div>
-                          <div className="text-gray-500 text-sm">{user.phone || 'N/A'}</div>
                         </div>
+                      </td>
+                      <td>
+                        <div className="text-gray-700 text-sm">{user.phone || 'N/A'}</div>
+                      </td>
+                      <td>
+                        {user.whatsappNumber ? (
+                          <a 
+                            href={`https://api.whatsapp.com/send?phone=${formatWhatsAppNumber(user.whatsappNumber)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ 
+                              color: '#25D366', 
+                              fontWeight: '600',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              textDecoration: 'none',
+                              cursor: 'pointer',
+                              transition: 'opacity 0.2s',
+                              fontSize: '0.875rem'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.7'}
+                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            title={`Chat on WhatsApp: ${user.whatsappNumber}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                            </svg>
+                            {user.whatsappNumber}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-gray-400">Not set</span>
+                        )}
                       </td>
                       <td>
                         <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">
@@ -531,6 +639,34 @@ export default function Users() {
                     <span className="detail-label">Phone:</span>
                     <span className="detail-value">{selectedUser?.phone || 'N/A'}</span>
                   </div>
+                  {selectedUser?.whatsappNumber && (
+                    <div className="detail-item">
+                      <span className="detail-label">WhatsApp:</span>
+                      <a 
+                        href={`https://api.whatsapp.com/send?phone=${formatWhatsAppNumber(selectedUser.whatsappNumber)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ 
+                          color: '#25D366', 
+                          fontWeight: '600',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          textDecoration: 'none',
+                          cursor: 'pointer',
+                          transition: 'opacity 0.2s'
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.opacity = '0.7'}
+                        onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                        title={`Chat on WhatsApp: ${selectedUser.whatsappNumber}`}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                        </svg>
+                        {selectedUser.whatsappNumber}
+                      </a>
+                    </div>
+                  )}
                   <div className="detail-item">
                     <span className="detail-label">Password:</span>
                     <span className="detail-value font-mono bg-gray-100 px-2 py-1 rounded">
@@ -653,13 +789,94 @@ export default function Users() {
 
                   <div className="form-group">
                     <label className="form-label">Phone</label>
-                    <Input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      placeholder="Enter phone number"
-                    />
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <select
+                        name="countryCode"
+                        value={formData.countryCode}
+                        onChange={handleInputChange}
+                        style={{
+                          width: '110px',
+                          padding: '8px 12px',
+                          border: '1px solid #d1d5db',
+                          borderRadius: '6px',
+                          fontSize: '14px',
+                          backgroundColor: 'white',
+                          cursor: 'pointer',
+                          outline: 'none',
+                        }}
+                      >
+                        <option value="+91">IN +91</option>
+                        <option value="+1">US +1</option>
+                        <option value="+44">GB +44</option>
+                        <option value="+61">AU +61</option>
+                        <option value="+81">JP +81</option>
+                        <option value="+86">CN +86</option>
+                        <option value="+33">FR +33</option>
+                        <option value="+49">DE +49</option>
+                        <option value="+7">RU +7</option>
+                        <option value="+55">BR +55</option>
+                        <option value="+27">ZA +27</option>
+                        <option value="+971">AE +971</option>
+                        <option value="+65">SG +65</option>
+                        <option value="+60">MY +60</option>
+                        <option value="+92">PK +92</option>
+                        <option value="+880">BD +880</option>
+                        <option value="+94">LK +94</option>
+                        <option value="+977">NP +977</option>
+                      </select>
+                      <Input
+                        type="tel"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        placeholder="Enter phone number"
+                        style={{ flex: 1 }}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-gray-500">Select country code and enter phone number</p>
+                  </div>
+
+                  {/* WhatsApp Number Field */}
+                  <div className="form-group">
+                    <label className="form-label">WhatsApp Number (Optional)</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <select
+                        name="whatsappCountryCode"
+                        value={formData.whatsappCountryCode || '+91'}
+                        onChange={handleInputChange}
+                        style={{
+                          width: '120px',
+                          padding: '8px 12px',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: '6px',
+                          fontSize: '14px',
+                          backgroundColor: 'white',
+                          cursor: 'pointer',
+                          outline: 'none',
+                        }}
+                      >
+                        <option value="+91">IN +91</option>
+                        <option value="+1">US +1</option>
+                        <option value="+44">GB +44</option>
+                        <option value="+61">AU +61</option>
+                        <option value="+971">AE +971</option>
+                        <option value="+65">SG +65</option>
+                        <option value="+60">MY +60</option>
+                        <option value="+92">PK +92</option>
+                        <option value="+880">BD +880</option>
+                        <option value="+94">LK +94</option>
+                        <option value="+977">NP +977</option>
+                      </select>
+                      <Input
+                        type="tel"
+                        name="whatsappNumber"
+                        value={formData.whatsappNumber || ''}
+                        onChange={handleInputChange}
+                        placeholder="Enter WhatsApp number"
+                        style={{ flex: 1 }}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-gray-500">Leave blank if same as phone number</p>
                   </div>
 
                   <div className="form-group">
