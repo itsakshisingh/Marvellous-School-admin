@@ -2,6 +2,7 @@ import { Menu, Bell, Search, User, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import GoogleTranslate from '@/components/GoogleTranslate';
 import './Header.css';
 
 export default function Header({ onMenuClick, user }) {
@@ -22,7 +23,7 @@ export default function Header({ onMenuClick, user }) {
           className="menu-btn lg:hidden"
           onClick={onMenuClick}
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="w-5 h-5" />
         </Button>
 
         <div className="header-greeting">
@@ -34,29 +35,35 @@ export default function Header({ onMenuClick, user }) {
       </div>
 
       <div className="header-right">
-        <div className="search-box">
-          <Search className="search-icon" />
+        <div className="header-search-box">
+          <Search className="header-search-icon" />
           <Input
             type="search"
-            placeholder="Search"
-            className="search-input"
+            placeholder="Search..."
+            className="header-search-input"
           />
         </div>
 
-        <Button variant="ghost" size="icon" className="icon-btn">
-          <Bell className="h-5 w-5" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="icon-btn"
+          onClick={() => navigate('/admin/notifications')}
+          title="Notifications"
+        >
+          <Bell className="w-5 h-5 text-gray-600 hover:text-purple-600" />
         </Button>
 
         <div className="user-profile">
           <div className="user-avatars">
             <div className="avatar">
-              <User className="h-4 w-4" />
+              <User className="w-4 h-4" />
             </div>
             <div className="avatar">
-              <User className="h-4 w-4" />
+              <User className="w-4 h-4" />
             </div>
             <div className="avatar">
-              <User className="h-4 w-4" />
+              <User className="w-4 h-4" />
             </div>
             <div className="avatar-more">5+</div>
           </div>
@@ -64,10 +71,12 @@ export default function Header({ onMenuClick, user }) {
             className="invite-btn"
             onClick={() => window.open('https://www.vbspu.ac.in/en', '_blank')}
           >
-            <User className="h-4 w-4" />
+            <User className="w-4 h-4" />
             <span>Invite Students</span>
           </button> */}
         </div>
+
+        <GoogleTranslate />
 
         <Button
           variant="ghost"
@@ -76,7 +85,7 @@ export default function Header({ onMenuClick, user }) {
           onClick={handleLogout}
           title="Logout"
         >
-          <LogOut className="h-5 w-5" />
+          <LogOut className="w-5 h-5" />
         </Button>
       </div>
     </header>

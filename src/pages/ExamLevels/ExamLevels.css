@@ -52,7 +52,8 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-.search-box {
+.search-section .search-box,
+.exam-levels-page .search-box {
   position: relative;
   display: flex;
   align-items: center;

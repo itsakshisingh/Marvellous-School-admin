@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import * as answerKeyAPI from '@/api/answerKey.api';
 import * as examAPI from '@/api/exam.api';
+import { hasPermission } from '@/config/permissions';
 import './AnswerKeys.css';
 
 const formatDateTime = (date) => {
@@ -16,6 +17,15 @@ const formatDateTime = (date) => {
 };
 
 export default function AnswerKeys() {
+  const userRole = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('user'))?.role || 'admin';
+    } catch {
+      return 'admin';
+    }
+  })();
+  const canManageKeys = hasPermission(userRole, 'VIEW_ANSWER_KEYS');
+
   const [answerKeys, setAnswerKeys] = useState([]);
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,6 +108,10 @@ export default function AnswerKeys() {
 
   const handleUpload = async (e) => {
     e.preventDefault();
+    if (!canManageKeys) {
+      alert('Access Denied: Super Admin has restricted Answer Keys management for your role.');
+      return;
+    }
     
     if (!selectedExam) {
       alert('Please select an exam');
@@ -147,6 +161,10 @@ export default function AnswerKeys() {
   };
 
   const handleDelete = async (examId, examTitle) => {
+    if (!canManageKeys) {
+      alert('Access Denied: Super Admin has restricted Answer Keys management for your role.');
+      return;
+    }
     console.log('Deleting answer key for exam:', examId, examTitle);
     
     if (!examId) {

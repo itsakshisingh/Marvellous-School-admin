@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { generateCertificate } from '@/api/certificates.api';
 import { getAllExams } from '@/api/exam.api';
 import { getAttemptsByExam } from '@/api/examAttempt.api';
+import { hasPermission } from '@/config/permissions';
 import './CertificateGeneration.css';
 
 const CERTIFICATE_TYPES = {
@@ -27,6 +28,15 @@ const TEMPLATE_EXAMPLES = {
 };
 
 export default function CertificateGeneration() {
+    const userRole = (() => {
+        try {
+            return JSON.parse(localStorage.getItem('user'))?.role || 'admin';
+        } catch {
+            return 'admin';
+        }
+    })();
+    const canGenerate = hasPermission(userRole, 'MANAGE_CERTIFICATES');
+
     const [certificateType, setCertificateType] = useState(CERTIFICATE_TYPES.COURSE);
     const [exams, setExams] = useState([]);
     const [selectedExam, setSelectedExam] = useState('');
@@ -103,6 +113,10 @@ export default function CertificateGeneration() {
     };
 
     const handleGenerate = async () => {
+        if (!canGenerate) {
+            alert('Access Denied: Super Admin has restricted certificate generation for your role.');
+            return;
+        }
         try {
             if (!selectedAttempt) {
                 alert('Please select an exam and student');
@@ -409,7 +423,7 @@ export default function CertificateGeneration() {
                 <div className="flex justify-end mt-6">
                     <Button
                         onClick={handleGenerate}
-                        disabled={loading || !selectedAttempt}
+                        disabled={loading || !selectedAttempt || !canGenerate}
                         size="lg"
                         className="px-8"
                     >

@@ -19,18 +19,16 @@ export const registerManager = async (managerData) => {
  * Get all managers (users with role='admin')
  * @returns {Promise<Array>} List of managers
  */
-export const getAllManagers = async () => {
-    const response = await api.get('/users/list');
-    console.log('📊 All users from API:', response.data);
-
-    // Filter for admin/manager roles
-    const managers = response.data?.filter(user => {
-        console.log(`User: ${user.name}, Role: ${user.role}`);
-        return user.role === 'manager';
-    }) || [];
-
-    console.log('✅ Filtered managers:', managers);
-    return managers;
+export const getAllManagers = async (params = {}) => {
+    const response = await api.get('/users/list', { params });
+    const data = response.data;
+    if (Array.isArray(data)) {
+        return data.filter(user => user.role === 'manager');
+    }
+    if (data && Array.isArray(data.users)) {
+        return data.users;
+    }
+    return data || [];
 };
 
 /**

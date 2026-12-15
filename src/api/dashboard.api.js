@@ -60,39 +60,55 @@ export const dashboardAPI = {
     }
   },
 
-  // Get Exam Analytics (monthly data)
+  // Get Exam Analytics (monthly data from all attempts & exams)
   getExamAnalytics: async () => {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyData = {};
+    months.forEach(month => {
+      monthlyData[month] = { month, value: 0, attempts: 0, exams: 0 };
+    });
+
     try {
-      // Try to get exam history (attempts)
-      const response = await api.get('/exam/history');
+      const [attemptsRes, examsRes] = await Promise.all([
+        api.get('/exam-attempts/all').catch(() => ({ data: [] })),
+        api.get('/exams/list').catch(() => ({ data: [] })),
+      ]);
 
-      // Process the data to group by month
-      const monthlyData = {};
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const attemptsList = Array.isArray(attemptsRes.data)
+        ? attemptsRes.data
+        : (attemptsRes.data?.attempts || []);
 
-      // Initialize all months with 0
-      months.forEach(month => {
-        monthlyData[month] = { month, value: 0, exams: 0 };
+      attemptsList.forEach(attempt => {
+        const rawDate = attempt.createdAt || attempt.startedAt || attempt.startTime;
+        if (!rawDate) return;
+        const date = new Date(rawDate);
+        if (isNaN(date.getTime())) return;
+        const monthName = months[date.getMonth()];
+        if (monthlyData[monthName]) {
+          monthlyData[monthName].value += 1;
+          monthlyData[monthName].attempts += 1;
+        }
       });
 
-      // Process API data if available
-      if (response.data && Array.isArray(response.data)) {
-        response.data.forEach(attempt => {
-          const date = new Date(attempt.createdAt || attempt.startTime);
-          const monthName = months[date.getMonth()];
-          if (monthlyData[monthName]) {
-            monthlyData[monthName].value += 1;
-            monthlyData[monthName].exams += 1;
-          }
-        });
-      }
+      const examsList = Array.isArray(examsRes.data)
+        ? examsRes.data
+        : (examsRes.data?.exams || []);
+
+      examsList.forEach(exam => {
+        const rawDate = exam.createdAt || exam.startTime;
+        if (!rawDate) return;
+        const date = new Date(rawDate);
+        if (isNaN(date.getTime())) return;
+        const monthName = months[date.getMonth()];
+        if (monthlyData[monthName]) {
+          monthlyData[monthName].exams += 1;
+        }
+      });
 
       return Object.values(monthlyData);
     } catch (error) {
       console.error('Error fetching exam analytics:', error);
-      // Return empty structure instead of mock data
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return months.map(month => ({ month, value: 0, exams: 0 }));
+      return Object.values(monthlyData);
     }
   },
 

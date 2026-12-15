@@ -1,0 +1,49 @@
+/* Instruction Template Section Styles */
+.instruction-template-section {
+  position: relative;
+}
+
+.template-applied-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 8px;
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Enhanced select dropdown styling */
+.instruction-template-section select {
+  transition: all 0.3s ease;
+  border: 2px solid #e5e7eb;
+}
+
+.instruction-template-section select:hover {
+  border-color: #8b5cf6;
+}
+
+.instruction-template-section select:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
+
+/* Option styling */
+.instruction-template-section option {
+  padding: 8px 12px;
+}

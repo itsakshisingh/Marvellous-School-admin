@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Eye, Calendar, Users, TrendingUp, Search, Download, AlertCircle, RefreshCcw } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Eye, Calendar, Users, TrendingUp, Search, Download, AlertCircle, RefreshCcw, Trash2, ArrowLeft, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,61 @@ export default function ExamAttempts() {
   const [examFilter, setExamFilter] = useState('');
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedAttempt, setSelectedAttempt] = useState(null);
+  const [selectedStudentKey, setSelectedStudentKey] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const STUDENTS_PER_PAGE = 10;
   const [resetting, setResetting] = useState(false);
+
+  const groupedStudents = useMemo(() => {
+    const map = new Map();
+    for (const attempt of filteredAttempts) {
+      const key =
+        attempt.student?._id ||
+        attempt.student?.id ||
+        attempt.student?.email ||
+        attempt.student?.name ||
+        'unknown';
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          student: attempt.student || { name: 'Unknown Student' },
+          attempts: [],
+        });
+      }
+      map.get(key).attempts.push(attempt);
+    }
+    return Array.from(map.values());
+  }, [filteredAttempts]);
+
+  const selectedStudentGroup = useMemo(
+    () => groupedStudents.find((g) => g.key === selectedStudentKey) || null,
+    [groupedStudents, selectedStudentKey]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(groupedStudents.length / STUDENTS_PER_PAGE));
+
+  const paginatedStudents = useMemo(() => {
+    const start = (currentPage - 1) * STUDENTS_PER_PAGE;
+    return groupedStudents.slice(start, start + STUDENTS_PER_PAGE);
+  }, [groupedStudents, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, examFilter]);
+
+  const handleDeleteAttempt = async (attempt, e) => {
+    if (e) e.stopPropagation();
+    const id = attempt.attemptId || attempt._id;
+    if (!id) return;
+    if (!window.confirm(`Delete attempt for "${attempt.exam?.title || 'this exam'}"?`)) return;
+    try {
+      await examAttemptAPI.deleteAttempt(id);
+      await fetchData();
+    } catch (error) {
+      console.error('Failed to delete attempt:', error);
+      alert(error.response?.data?.message || 'Failed to delete exam attempt');
+    }
+  };
 
   const [stats, setStats] = useState({
     active: 0,
@@ -182,60 +236,79 @@ export default function ExamAttempts() {
       </div>
 
       {/* Stats */}
-      <div className="stats-grid">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <TrendingUp className="w-4 h-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.completed}</div>
-            <p className="text-xs text-muted-foreground">Successfully submitted</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <Card className="border border-gray-200 shadow-sm">
+          <CardContent className="p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Students</p>
+              <div className="text-2xl font-bold text-gray-900 mt-1">{groupedStudents.length}</div>
+              <p className="text-xs text-gray-400 mt-0.5">Unique students</p>
+            </div>
+            <div className="p-3 rounded-xl bg-indigo-50 text-indigo-600">
+              <Users className="w-5 h-5" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Attempts</CardTitle>
-            <Users className="w-4 h-4 text-purple-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
-            <p className="text-xs text-muted-foreground">All time</p>
+        <Card className="border border-gray-200 shadow-sm">
+          <CardContent className="p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Completed</p>
+              <div className="text-2xl font-bold text-gray-900 mt-1">{stats.completed}</div>
+              <p className="text-xs text-gray-400 mt-0.5">Successfully submitted</p>
+            </div>
+            <div className="p-3 rounded-xl bg-emerald-50 text-emerald-600">
+              <TrendingUp className="w-5 h-5" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Avg. Time</CardTitle>
-            <Calendar className="w-4 h-4 text-orange-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.avgTime} min</div>
-            <p className="text-xs text-muted-foreground">Average completion time</p>
+        <Card className="border border-gray-200 shadow-sm">
+          <CardContent className="p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Attempts</p>
+              <div className="text-2xl font-bold text-gray-900 mt-1">{stats.total}</div>
+              <p className="text-xs text-gray-400 mt-0.5">All time</p>
+            </div>
+            <div className="p-3 rounded-xl bg-purple-50 text-purple-600">
+              <Users className="w-5 h-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border border-gray-200 shadow-sm">
+          <CardContent className="p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Avg. Time</p>
+              <div className="text-2xl font-bold text-gray-900 mt-1">{stats.avgTime} min</div>
+              <p className="text-xs text-gray-400 mt-0.5">Average completion time</p>
+            </div>
+            <div className="p-3 rounded-xl bg-orange-50 text-orange-600">
+              <Calendar className="w-5 h-5" />
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="filters-container">
-            <div className="search-box">
-              <Search size={18} className="text-gray-400" />
+      <Card className="mb-6 border border-gray-200 shadow-sm">
+        <CardContent className="p-4">
+          <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+            <div className="relative flex-1">
+              <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search by student or exam name..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="search-input"
+                className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
-            <div className="filter-selects">
+            <div className="flex flex-wrap gap-3">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="filter-select"
+                className="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">All Status</option>
                 <option value="started">In Progress</option>
@@ -246,7 +319,7 @@ export default function ExamAttempts() {
               <select
                 value={examFilter}
                 onChange={(e) => setExamFilter(e.target.value)}
-                className="filter-select"
+                className="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">All Exams</option>
                 {exams.map(exam => (
@@ -258,42 +331,174 @@ export default function ExamAttempts() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Table: Step 1 = Students List, Step 2 = Selected Student's Exam Attempts */}
       <Card>
         <CardHeader>
-          <CardTitle>Exam Attempts</CardTitle>
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            {selectedStudentGroup ? (
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelectedStudentKey(null)}
+                  className="flex items-center gap-1.5"
+                >
+                  <ArrowLeft size={16} />
+                  Back to Students
+                </Button>
+                <div className="flex items-center gap-2.5">
+                  <div className="user-avatar">
+                    {selectedStudentGroup.student?.name?.charAt(0).toUpperCase() || 'S'}
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">
+                      {selectedStudentGroup.student?.name || 'Unknown'} — Exam Attempts ({selectedStudentGroup.attempts.length})
+                    </CardTitle>
+                    {selectedStudentGroup.student?.email && (
+                      <p className="text-xs text-gray-500">{selectedStudentGroup.student.email}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <CardTitle>Students ({groupedStudents.length})</CardTitle>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="table-container">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Exam</th>
-                  <th>Started</th>
-                  <th>Duration</th>
-                  <th>Score</th>
-                  <th>Status</th>
-                  <th>Warnings</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAttempts.length === 0 ? (
-                  <tr className="empty-row">
-                    <td colSpan="8">No exam attempts found</td>
+          {!selectedStudentGroup ? (
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Email</th>
+                    <th>Total Attempts</th>
+                    <th>Latest Exam</th>
+                    <th>Last Attempted</th>
+                    <th>Action</th>
                   </tr>
-                ) : (
-                  filteredAttempts.map(attempt => (
+                </thead>
+                <tbody>
+                  {paginatedStudents.length === 0 ? (
+                    <tr className="empty-row">
+                      <td colSpan="6">No students with exam attempts found</td>
+                    </tr>
+                  ) : (
+                    paginatedStudents.map((group) => {
+                      const latest = group.attempts[0];
+                      return (
+                        <tr
+                          key={group.key}
+                          onClick={() => setSelectedStudentKey(group.key)}
+                          className="cursor-pointer hover:bg-indigo-50/50 transition-colors"
+                        >
+                          <td>
+                            <div className="user-info">
+                              <div className="user-avatar">
+                                {group.student?.name?.charAt(0).toUpperCase() || 'S'}
+                              </div>
+                              <span className="font-semibold text-gray-900">
+                                {group.student?.name || 'Unknown'}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="text-sm text-gray-600">{group.student?.email || '—'}</td>
+                          <td>
+                            <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">
+                              {group.attempts.length} Exam{group.attempts.length !== 1 ? 's' : ''}
+                            </Badge>
+                          </td>
+                          <td className="text-sm font-medium">{latest?.exam?.title || 'N/A'}</td>
+                          <td className="text-sm text-gray-600">{formatDate(latest?.summary?.submittedAt)}</td>
+                          <td>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedStudentKey(group.key);
+                              }}
+                              className="flex items-center gap-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                            >
+                              <span>View Exams</span>
+                              <ChevronRight size={14} />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+              {groupedStudents.length > STUDENTS_PER_PAGE && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-4 border-t border-gray-200">
+                  <p className="text-sm text-gray-600">
+                    Showing{' '}
+                    <span className="font-semibold">
+                      {(currentPage - 1) * STUDENTS_PER_PAGE + 1}
+                    </span>
+                    –
+                    <span className="font-semibold">
+                      {Math.min(currentPage * STUDENTS_PER_PAGE, groupedStudents.length)}
+                    </span>{' '}
+                    of <span className="font-semibold">{groupedStudents.length}</span> students
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </Button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                      .map((p, idx, arr) => (
+                        <span key={p} className="flex items-center gap-1.5">
+                          {idx > 0 && arr[idx - 1] !== p - 1 && (
+                            <span className="px-1 text-gray-400">...</span>
+                          )}
+                          <Button
+                            size="sm"
+                            variant={p === currentPage ? 'default' : 'outline'}
+                            className={p === currentPage ? 'bg-indigo-600 text-white hover:bg-indigo-700' : ''}
+                            onClick={() => setCurrentPage(p)}
+                          >
+                            {p}
+                          </Button>
+                        </span>
+                      ))}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Exam</th>
+                    <th>Submitted / Started</th>
+                    <th>Duration</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Warnings</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedStudentGroup.attempts.map((attempt) => (
                     <tr key={attempt.attemptId || attempt._id}>
-                      <td>
-                        <div className="user-info">
-                          <div className="user-avatar">
-                            {attempt.student?.name?.charAt(0).toUpperCase() || 'S'}
-                          </div>
-                          <span>{attempt.student?.name || 'Unknown'}</span>
-                        </div>
-                      </td>
                       <td className="font-medium">{attempt.exam?.title || 'N/A'}</td>
                       <td className="text-sm">
                         {formatDate(attempt.summary?.submittedAt)}
@@ -303,10 +508,10 @@ export default function ExamAttempts() {
                           const totalSeconds = attempt.summary?.totalTimeTaken;
                           if (totalSeconds === undefined || totalSeconds === null) return 'N/A';
                           if (totalSeconds === 0) return '0s';
-                          
+
                           const minutes = Math.floor(totalSeconds / 60);
                           const seconds = totalSeconds % 60;
-                          
+
                           if (minutes > 0 && seconds > 0) {
                             return `${minutes}m ${seconds}s`;
                           } else if (minutes > 0) {
@@ -339,20 +544,32 @@ export default function ExamAttempts() {
                         )}
                       </td>
                       <td>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleViewDetails(attempt)}
-                        >
-                          <Eye size={16} />
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleViewDetails(attempt)}
+                            className="flex items-center gap-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                          >
+                            <Eye size={14} />
+                            <span>View Details</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={(e) => handleDeleteAttempt(attempt, e)}
+                            title="Delete Attempt"
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -453,9 +670,10 @@ export default function ExamAttempts() {
                             {index + 1}
                           </span>
                           <div className="flex-1">
-                            <p className="font-medium text-gray-900 mb-3">
-                              {answer.questionText}
-                            </p>
+                            <div
+                              className="font-medium text-gray-900 mb-3 prose prose-sm max-w-none"
+                              dangerouslySetInnerHTML={{ __html: answer.questionText || '' }}
+                            />
 
                             {/* Options Display */}
                             {answer.options && answer.options.length > 0 && (

@@ -59,6 +59,16 @@ export const getExamStatus = async (examId) => {
 };
 
 /**
+ * Delete an exam attempt (for admin/teacher)
+ * @param {string} attemptId - Attempt ID
+ * @returns {Promise<Object>} Delete confirmation
+ */
+export const deleteAttempt = async (attemptId) => {
+  const response = await api.delete(`/exam-attempts/${attemptId}`);
+  return response.data;
+};
+
+/**
  * Start exam (for student)
  * @param {string} examId - Exam ID
  * @returns {Promise<Object>} Attempt details

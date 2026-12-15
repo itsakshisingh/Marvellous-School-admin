@@ -1,0 +1,1244 @@
+﻿Marvellous Brainsss - Examination System
+
+
+
+
+Super Admin Role:
+
+
+Login  Login layout will be discussed later on. 
+We will fix inner functionality issues & complete it first after logged in
+
+
+Dashboard
+Menu: Navigation - Communication
+
+
+Flow - How to Work?
+Communication delivery options: These two options should be available while creating an announcement, notification, message, Whats App, Email or SMS. 
+Select Communication Type
+Announcement / Notification / Message/ Whats App/ Email/ SMS
+|
+Select Recipients
+All/Teachers / Parents / Students / Classes / Sections
+|
+Compose Content & Attachments 
+Message
+|
+Select Sending Type
+Instant                            Scheduled
+(Send Immediately)                          (Choose date &Time)
+|
+Communication History & Delivery Tracking 
+(Flow become end here)
+Super Admin Role:
+
+
+Communication
+
+
+Super-admin have full access & control on communication menu option and can allow the access with setting permissions to all roles like admin, teacher, School management.
+
+
+These options will come under the Communication menu under announcement, send notification and messages( Teacher, Parents & Students ). There will be two Type sending all types of communication: Instant and Scheduled. Preview All type of Message before sending to everyone.
+
+
+
+
+Announcement (DONE )
+
+
+1. Announcement (Teacher, School Management, Parents & Students) Not Build
+All Announcements - View all announcements 
+Create Announcement - Create a new announcement 
+Draft Announcements - Save incomplete announcements &  with edit
+Announcement Categories - Academic, PTM Schedule, Examination, Events, Holidays, General 
+Select Audience - Teachers, Parents, Students, School Management, Classes, Sections
+Attachments - PDF, Images, Documents, link for Announcement through Video youtube/ vimeo
+Published Announcements - View published announcements 
+Scheduled Announcements - Manage future announcements with edit
+Archived Announcements/ Delete - Manage old announcements 
+
+
+
+
+
+
+
+
+Announcement
+Add this in the below of the Create Announcement form
+
+
+Important Note: 
+Purpose: Share official information, circulars, academic, competition, exams , holidays. updates and important notices.
+
+
+Create Announcement form Fields:
+* Select Recipients/ Audience -Teachers, Parents, Students, School Management, Classes, Sections
+* All or Selected >>Active or Inactive >> Selected Active >>Flow Title etc.
+Active or Inactive >>If  Selected Inactive >> Select from list, Select with checkbox or Search Name/email/number/username id >>Flow Title etc.
+* Announcement Title
+* Announcement Category
+* Description (RichText Editor with all Editor tools)
+* Attach Files (PDF, Images, Documents) or Link
+* Display Start Date & Time / Expiry Date Date & Time
+* Delivery Type: Instant / Scheduled
+* Preview Announcement
+* Publish / Schedule
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Notification  (DONE)
+
+
+2. Notification (Teacher, School Management, Parents & Students) Required
+All Notifications - View notification records 
+Create/Send Notification  - Compose a notification 
+Instant Notifications  -  Send immediately 
+Scheduled Notifications - Schedule future notifications 
+Notification Draft - to edit and Save notifications 
+Notification Templates - Predefined notification formats -  Exam Controllers use the templates to send exam reminders.
+Notification History - View sent notifications 
+Delivery Reports - Sent, Delivered, Failed, Pending
+Push Notification Campaigns - By the Exam Controller ( For Teacher, Student Parent, Teacher, School management)
+
+
+Notification
+Add this in the below of the Create Notification form
+
+
+Important Note: 
+Purpose: Share official exam, reminder, fee reminder, admission, offers, event, results and important store updates.
+
+
+Create Notification form Fields: (Required)
+* Select Recipients
+* All and Selected >>Active or Inactive >> Selected Active >> Flow Title etc.
+Active or Inactive >>If  Selected Inactive >> Select from list, Select with checkbox or Search Name/email/number/username id >>Flow Title etc.
+* Notification Title
+* Notification Message
+* Notification Type (Exam, Fee, Admission, Event, Reminder, Result)
+* Select Communication Channels
+* Delivery Type: Instant / Scheduled
+* Schedule Date & Time (if scheduled)
+* Send Notification
+* Notification History & Delivery Tracking
+______________________________________________________________
+You Build
+  
+
+  
+
+Add Function to choose double or multiple dropdown options with using shift key. Add Note below. Note: Please use shift key to choose multiple dropdown options.
+Add more dropdown- All teachers, All School management
+
+
+Need to add below Mentioned fields- Please Check the Flow First
+  
+
+* Select Recipients/ Audience - Done but It will come in First
+* All and Selected >>Active or Inactive >> Selected Active >> Flow Title etc. - Add this
+Active or Inactive >>If  Selected Inactive >> Select from list, Select with checkbox or Search Name/email/number/username id >>Flow Title etc. - Add this
+* Notification Title - Already Done
+* Notification Message - Already Done
+* Notification Type/ Category - Please Change Category Options Name (Exam, Fee, Admission, Event, Reminder, Result)
+* Communication Channels - In Mobile App / Website - Add this
+* Additional Information - Already Done
+* Select Delivery Type: Instant / Scheduled - Add this
+* Schedule Date & Time (if scheduled)  - Add this
+* Send Notification - Already Done
+* Notification History & Delivery Tracking - Add this
+Need to add dropdown Function
+  
+
+* Add more dropdown for Teacher and School management
+* There should be an option like this: Super-admin/Admin etc. 
+role will select an individual target type. Show List/ Custom
+1. Fetch by Default User Id - Show list as selected Parent/Student List etc. users in the system.
+2. Custom - Manually enter Parent user Id.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+There are some Glitches in Notification buttons Read, unread, Messages etc. Message function is not working. It’s button only. I will send you the video.
+  
+
+There should be notification related buttons as already mentioned above. Please follow all fields and their functionalities as per role-wise.
+-------------------------------------------------------------------------------------------------------
+  
+
+There should be Dark Text msg if Unread notification. It becomes a light color if you read the message. Message count will show accordingly.
+
+
+
+
+Messages (DONE)
+3.  Messages (Teacher, School Management, Parents & Students) Not Build
+Inbox - Received conversations 
+Compose Message 
+Sent Messages
+Scheduled Messages - Manage scheduled messages 
+Draft Messages - Saved messages with edit option
+Conversations/ All Messages - All ongoing conversations 
+Archived Messages
+
+
+Compose Message form Fields: (Required)
+* Recipient Type: Teacher / Parent / Student etc.
+* Select Recipient
+* Subject
+* Message (Rich Text Editor Tools)
+* Attachments
+* Delivery Type: Instant / Scheduled
+* Schedule Date & Time (if scheduled)
+* Send / Schedule Message
+Communication channels - Here In App/ Website Push notification/ firebase
+
+
+
+
+
+
+
+
+
+
+
+
+Whats App
+4.  WhatsApp API (Teacher, School Management, Parents & Students) Not Build
+Dashboard - Sent messages, delivery rate, failed messages, usage 
+API Configuration - Connect Cloud API, Phone Number ID, Business Account ID, Access Token 
+Manage Templates - Create, submit, approve and manage WhatsApp templates
+Send WhatsApp Message - Send messages instantly or schedule them 
+Message History - View all outgoing messages 
+Delivery Reports - Sent, Delivered, Read, Failed 
+Account Settings - Business profile, webhook, API configuration, usage limits 
+
+
+Third Party Official WhatsApp API Pannel
+
+
+https://waba.wamitra.in/auth/login
+
+
+Email Id: misravd1907@gmail.com
+
+
+Password: Welcome@Mishra19
+
+
+
+
+E-Mail (DONE)
+5. E-mail (Teacher, School Management, Parents & Students) Not Build Complete -  Add mentioned menu below
+Dashboard 
+API Configuration
+Templates
+Message History
+Delivery Reports
+Account Settings
+
+
+Dashboard  - Already Done - But need some changes here.
+API Configuration 
+Templates- Add This
+Message History  - Skip
+Delivery Reports -  Skip
+Account Settings - Add This From Email, Username, Password, mail driver, host, mail port (TLS/ SSL), encryption.( this is not possible ) 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+You Build:
+  
+
+Changes Reply case:
+1. Change Menu Name -  Message to  E-Mail - Add this
+
+
+2. Remove Message word used for Email, from the Menu Email Section
+
+
+3. Add buttons - New Email, Draft, Templates- Add this
+
+
+4. Remove word All Messages to All Sent E-Mails
+
+
+5. Add buttons below the All sent emails, All sent email will reflect  according to the Role selected (Admin/Teacher/ Parent/ Student).
+
+
+6. Add buttons below of typing area - Reply with Template, Forward and Delete(Icon) (1:1 or Multi Checkbox) - Add this
+
+
+7. Add buttons - Edit as new, Reply with Template, Forward, Attachment and Delete (1:1 or Multi Checkbox) - Add this
+
+
+8. Add typing text area - Rich message Field with all tools - Add this
+
+
+Dashboard
+  
+
+Send Email
+  
+
+Changes:
+You have to add permission on roles and permission pages. Who can use this feature?
+1. Add dropdown before To Field: Select Receiver Type: All/ Admin/ Teacher/ Parent/ Student/ Custom - Add this
+2. To:
+Recipient List will show According to chosen role Or Enter your email. - Add this
+Users can choose a multi Recipient from the list. Preview of Selected all Recipients.
+3. Subject: Already Done
+4. Message: Already Done Add typing text area field with all tools - Add this
+5. Add attachment - Add this
+6. Send— Finish
+
+
+
+
+
+
+
+
+
+
+SMS
+
+
+6. SMS (Teacher, School Management, Parents & Students) Not Build   (We need third Party  API for this )
+
+
+Yes, I have and already mentioned - Check Credentials below.
+SMS Dashboard - Total SMS, delivery rate, failed SMS and usage
+API Configuration - Connect and configure SMS gateway providers
+Send SMS -Compose and send individual or bulk SMS
+SMS Templates -Create and manage approved message templates
+Message (SMS) History - View all sent SMS records
+Delivery Reports - Sent, delivered, failed and pending status
+Scheduled SMS - Manage future SMS campaigns, Like edit to change date or text Scheduled SMS
+Contact Management for SMS - Manage mobile numbers and recipient groups or  use registered users
+SMS Settings - Sender ID, DLT settings, API preferences and limits
+
+
+Third party SMS Login details:
+
+
+https://sms.bulksmsind.in/login
+Username: vishnudutt
+Password: Welcome@4321
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Learning Resources
+Not Build in Super Admin- Add this
+  
+
+
+
+Learning Resources Cards Name
+
+
+Total resources - Already Done
+
+
+All Files & Links - Add this
+
+
+All Study Videos - Add this
+
+
+Total Published - Already Done
+
+
+Total Download - Already Done
+
+
+Resource, Type, File & Tags name are not working in the search bar.
+
+
+There will be four buttons View, edit, Download, Delete
+
+
+Add one button to View File content on same website
+
+
+Add one button to edit File Type
+Add dropdowns Category/Subcategory and Class (Optional) Filter one by one (Doubt here)
+
+
+Filter 
+Ist Flow - Category/Subcategory >> Types >> Status
+2nd Flow -Class >> Types >> Status
+
+
+All Types
+  
+
+
+
+Add dropdowns Video, Worksheet, Model Test Paper
+
+
+  
+
+
+
+Add dropdowns Unpublished
+
+
+Fix It downloads Stat is not working.
+
+
+
+
+  
+
+
+
+Add dropdown Field : Label Name- “Assign to” Category and Sub - Category Or Class
+
+
+Select Category & Sub Category or Class
+
+
+Add one more field to choose File Type Select File or Select Link
+
+
+Add one more option to upload learning resources Add Link: Youtube, Vimeo, Link
+
+
+
+
+
+
+Add dropdown option to change uploaded learning resources Status
+Label Name- “Status”
+Options: 
+Publish
+Draft
+Unpublish
+
+
+Upload Learning Resources Form Fields
+
+
+1. Assign To
+2. Select File Type
+3. Title
+4. Description
+5. Resource Type
+6. Tags
+7. Status
+8. Upload resource - Finish
+____________________________________________________________________________
+
+
+
+
+Institution Management
+Not Build - Add this
+Add Institute form fields
+
+
+1. Select Role Super-admin/ Admin 
+(Form layout become changed after choosing each role)
+
+
+2. Institution Name
+Enter your School, Institution, academy or coaching centre name
+
+
+3. Institution ID
+Auto generated by the system
+
+
+4. Institution Number (Optional)
+Enter your institution registration number, Id or centre code
+Not: it should be an Alfanumeric field.
+
+
+5. Institution Type Dropdown
+Select your Institution type School, academy, coaching centre name or Other. If Selected Another New field will be open to enter text name.
+
+
+6. User Name
+This username is available or This username already exists, please choose another.
+
+
+7. E-Mail
+Enter your email here, please don’t use your official email.
+
+
+8. Phone
+All Countries Dial Code(Flags)     Phone Number
+Select country code.                                          Enter your phone number.
+
+
+9. WhatsApp Number (Optional)
+All Countries Dial Code(Flags)     WhatsApp Number
+Select country code.                                          Enter your WhatsApp number.
+
+
+10. Password
+System prompts Weak( Red)  Average(Orange) Strong (Green)
+
+
+11. Institution Logo (Optional)
+Upload institute logo( .jpeg, .png., avif etc. with file size)
+
+
+
+
+12. Address (Optional)
+Enter your complete Address
+Note: Add Rich Field. 
+The address with District/city, pincode, state, country columns will be used to generate billing addresses on the invoice. 
+
+
+13. District/ City (Optional)
+
+
+14. Pincode (Optional)
+
+
+15. State (Optional)
+
+
+16. Country (Optional) (Optional)
+
+
+17. Website URL (Optional)
+
+
+18. Subscription Plan
+
+
+19. Subscription Type: Validity/ Lifetime
+
+
+20. Subscription Start Date
+
+
+21. Subscription End Date
+
+
+22. Status Dropdown
+Select Status All Status/ Active/ Inactive/ Submitted/Pending/ Under Review/ Approved/ Rejected
+
+
+Note: Institute owners can complete the optional fields after becoming the Institution.
+
+
+The system will send a welcome email to the institution after creation and according to the status changes.
+
+
+Institute Management Cards Name
+
+
+Total Institutes - Add this
+
+
+All Active Institutes - Add this
+
+
+All Inactive Institutes - Add this
+
+
+All Rejected Institutes - Add this
+
+
+Add buttons Add Institute Name, Export and Reset.
+
+
+Add Reset button to reset Institute subscriptions, invoices records. It will delete all or selected data of the institute.
+
+
+Add a Multi Select Checkbox button to reset data in bulk Select All or one by one clicking the checkbox.
+
+
+
+
+
+
+Add Check Profile Completion button  to check data How much data completed -   
+List Fields
+
+
+Name, Incomplete Fields, Profile Completion in % with progress bar.
+
+
+Add the Export button  to export data in the Excel format.
+
+
+Add a dropdown option to select to filter institutes Status after the Search Bar. Table data will be reflected according to what is selected.
+
+
+Add a pagination buttons to choose Previous/ Next
+
+
+
+
+Table Name
+
+
+Photo     Institution Name    Institution No.     Email     Phone     WhatsApp     Password   Type    Role     Progress  Status   Actions
+
+
+
+
+Action Buttons
+
+
+View - Add this
+Edit  - Add this
+Block - Add this
+Delete - Add this
+
+
+
+
+Note: The system will automatically send reminders to the owners to complete the Institute profile. It will stop after profile completion.
+
+
+Page No. 14 Admin Module_Shared document_ Pending
+2nd point - Control permissions and access levels for Admins.
+3rd Point -  Monitor institution activities across the platform.
+
+
+—-------------------------------------------------------------------------------------------------------------------------
+
+
+        User Management/ Admin Account management
+
+
+Sub-menu buttons names under User Management
+
+
+1. All Users - Already Done  - Change name only.
+2. All Admins - Add this
+3. All Parents - Already Done - Change name only.
+4. All Students - Already Done - Change name only.
+5. All Teachers - Already Done - Change name only.
+6. All Managers - Already Done- Change name only.
+7. Roles & Permissions - Add this
+8. User Activity Logs - Add this
+9. Profile Edit Request - Already Done
+10. Password Reset - Already Done
+
+
+  
+
+
+
+User Management - Dashboard
+
+
+Cards Name
+
+
+Total Users - Add this
+
+
+Total Active Users - Add this
+
+
+Total Inactive Users - Add this
+
+
+Total Users Roles - Add this
+
+
+Add Reset button to reset all exam data of mock test, main exam data, Announcement, notification, msg etc., purchases, invoices records. Place it after the Users Bulk upload button. It will become a fresh a/c like a new account.
+
+
+Add a Multi Select Checkbox button to reset data in bulk Select All or one by one clicking the checkbox.
+
+
+Add Check Profile Completion button  to check data How much data completed -   
+List Fields
+
+
+Name, Incomplete Fields, Profile Completion in % with progress bar.
+
+
+Add the Export button  to export data in the Excel format.
+
+
+Add a dropdown option to choose Active/ Inactive Users after the Search Bar. Table data will be reflected according to what is selected.
+
+
+Add a pagination buttons to choose Previous/ Next
+
+
+Table Name 
+
+
+Photo    Name    ID/ Code/ Roll No.     Email     Phone     WhatsApp     Password       Role     Added By      Progress  Status   Actions
+
+
+Photo         Ram        68656b     abc@gmail.com     9812345678    9812345678    Pass123         Parent    Shyam Kumar  Bar 95%     Active   5 Buttons
+
+
+Photo         Mohan     STU125   abc@gmail.com     9812345678    9991214567    12345678       Student   MM Khan         Bar 100%   Active   5 Buttons
+
+
+Photo         Radha         12        abc@gmail.com      9812345678    9991214567    radhs123       Student   Vishnu Dutt       Bar 95%    Inactive 5 Buttons
+
+
+
+
+
+
+
+
+Action Buttons
+
+
+View - Already Done
+Edit  - Already Done
+Update Parent- Add this
+Block - Already Done
+Delete - Already Done
+
+
+
+
+
+
+Add a First Letter of each Name Field in the label.
+
+
+1st Example:  First Name            Middle Name          Last Namest
+                       Abhiraj                  Ravi                        Sharma
+
+
+ARS will reflect in the Label.
+
+
+2nd Example:  First Name            Middle Name          Last Name
+                        Abhiraj                                                  Sharma
+
+
+AS will reflect in the Label.
+
+
+2nd Example:  First Name            Middle Name          Last Name
+                        Abhiraj                                                  
+
+
+A will reflect in the Label.
+_______________________________________________________________
+
+
+Update Parent- Add this
+|
+Flow
+| – Pop Up Window
+Parents Login details
+Is a Parent Account Available?
+
+
+Yes / No (Add Radio button to select option)
+
+
+
+
+If Yes Selected then flow like this:
+
+
+Search Bar: Please type parent name 
+
+
+Search parent name: ram
+
+
+Results
+
+
+Photo         Ram        68656b     abc@gmail.com     9812345678    9812345678    Pass123          Parent    Shyam Kumar  Bar 95%     Active   5 Buttons
+
+
+
+
+The filled saved form will be open after clicking over the results list name.
+
+
+Form become open with table fields
+
+
+Parent Name
+
+
+Username
+
+
+Parent Email
+
+
+Phone
+
+
+WhatsApp
+
+
+Role
+
+
+Added By
+
+
+Update Parent –  Finish
+
+
+
+
+If No Selected then flow like this:
+
+
+The new form will be open after clicking the button. User have to register a new parent
+
+
+Form become open with table fields
+
+
+Parent Name
+
+
+Username
+
+
+Parent Email
+
+
+Phone
+
+
+WhatsApp
+
+
+Role
+
+
+Added By
+
+
+Create Parent –  Finish
+
+
+
+
+Note: Whoever creates the parent their Name will automatically reflect.
+_______________________________________________________________
+
+
+You Build:  There are some bugs to save data in the phone, Whats App no. fields, it changed automatically. The number doesn’t save correctly. The Profile Photo doesn’t save after uploading an image. - Fix Issue
+
+
+  
+
+
+
+
+
+Required Fields
+
+
+Add New User - Form Common Fields
+
+
+1. Select Role Super- Admin/ Admin/ Parent/ Teacher/ Student 
+(Form layout become changed after choosing each role)
+
+
+2. First Name     Middle Name      Last name
+Enter first name      Enter middle name       Enter last name or surname
+
+
+3. User Name
+This username is available or This username already exists, please choose another.
+
+
+4. E-Mail   
+Enter your email here, please don’t use your official email.
+
+
+5. Phone
+All Countries Dial Code(Flags)     Phone Number
+Select country code.                                          Enter your phone number.
+
+
+6. WhatsApp Number (Optional)   Fix Issue
+All Countries Dial Code(Flags)     WhatsApp Number
+Select country code.                                          Enter your WhatsApp number.
+
+
+7. Password   
+System prompts Weak( Red)  Average(Orange) Strong (Green) - Add This
+
+
+8. Profile Photo (Optional)  Fix Issue
+Upload profile photo
+
+
+9. Address (Optional)
+Enter your complete Address
+Note: Add Rich Field. 
+The address with District/city, pincode, state, country columns will be used to generate billing addresses on the invoice. It will also be used to print Name Slips for dispatching prizes and certificates and other prizes belonglings.
+
+
+10. District/ City (Optional)
+
+
+11. Pincode (Optional)
+
+
+12. State (Optional)
+
+
+13. Country (Optional) 
+
+
+Note: Users can complete the optional fields after becoming the user.
+
+
+
+
+
+
+
+
+User View Layout - Add this
+
+
+Please change the View layout Pop-up screen. Use 2 or three placeholders in each form field row. Add Photo Icon in view form. Add a button to view the candidate photo. It’s not good. View layout will be the same in all the roles, in View Action.
+
+
+  
+
+_______________________________________________________________
+Not Final - Flow Incomplete
+
+
+You Build: 
+
+
+  
+
+
+
+
+
+  
+
+
+
+Required Fields
+
+
+Add Parent - Form Fields
+
+
+1. First Name     Middle Name      Last name
+Enter first name      Enter middle name       Enter last name or surname
+
+
+2. User Name
+This username is available or This username already exists, please choose another.
+
+
+3. E-Mail
+Enter your email here, please don’t use your official email.
+
+
+4. Phone   Fix Issue
+All Countries Dial Code(Flags)     Phone Number
+Select country code.                                          Enter your phone number.
+
+
+5. WhatsApp Number (Optional)   Fix Issue
+All Countries Dial Code(Flags)     WhatsApp Number
+Select country code.                                          Enter your WhatsApp number.
+
+
+6. Password  
+System prompts Weak( Red)  Average(Orange) Strong (Green)    Add This
+
+
+7. Profile Photo (Optional)   Fix Issue
+Upload profile photo
+
+
+
+
+
+
+8. Address (Optional)   Add This
+Enter your complete Address
+Note: Add Rich Field. 
+The address with District/city, pincode, state, country columns will be used to generate billing addresses on the invoice. It will also be used to print Name Slips for dispatching prizes and certificates and other prizes belonglings.
+
+
+9. District/ City (Optional)
+
+
+10. Pincode (Optional)
+
+
+11. State (Optional)
+
+
+12. Country (Optional) 
+
+
+Note: Users can complete the optional fields after becoming the user.
+  
+
+
+
+Changes required:
+
+
+I have added Number 9416513003 but showing half number, Visible issue.
+
+
+Integrate all country dial code library - Add this
+
+
+Phone, WhatsApp, Photo - Fix Bug issue
+
+
+Address Field - Already Done - Use Rich field instead of current field.
+
+
+Parent Dashboard
+
+
+  
+
+
+
+Add a dropdown option to choose Active / Inactive parent
+
+
+Add a Import button to upload bulk data of parent with excel template downloaded
+
+
+Add a Export button to export data of parent in the Excel format download option
+
+
+Add Find to  the user through name, username, phone, WhatsApp no.
+
+
+Add Password field in the table with the Eye toggle button to view the password. 
+
+
+Add Action buttons - 1. Add Copy button to copy password, 2. Add a key button to send a password to the user. 3. Add a Reset password button to reset password to the user.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+View Layout:
+ Follow the previous intructions.
+
+
+
+
+
+
+
+
+Add a dropdown option to choose  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+___________________________________________________________________________
+Live Exam Monitoring
+Build with limited features.  Skipped 
+  
+
+
+
+Select Event: Dropdown
+
+
+Total Registered, Live Appearing/Active Stream, Not Started, Disconnected, Flagged/ Alerts
+
+
+Elapsed time, Remaining time and Full Screen button
+
+
+Realtime attendance
+
+
+Active Sessions & Alerts:
+
+
+Add real time Alerts Queue: it will save in Violations Alerts
+
+
+Users opened multiple tabs during the exam. One tab is allowed.
+
+
+Multiple people detected.
+
+
+Multiple people's voices detected.
+
+
+Exam terminated due to exam rules violation.
+
+
+Alerts will be sent to both sides. Super Admin/admin and Student/ Parent
+
+
+
+
+Not Completed 
+
+
+Payment Gateways & Live Exam Monitoring- Skipped_ After discussion with Sakshi Mam will be completed later on.
+
+
+E-Mail For Firebase Integration
+
+
+Email Id: info.competition.admin@gmail.com
+
+
+Password: Welcome@2015info

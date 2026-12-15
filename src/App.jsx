@@ -21,11 +21,18 @@ import WalletPage from './pages/Wallet/WalletPage';
 import Reports from './pages/Reports/Reports';
 import Messages from './pages/Messages/Messages';
 import Feedback from './pages/Feedback/Feedback';
+import StudentQueries from './pages/StudentQueries/StudentQueries';
 import Settings from './pages/Settings/Settings';
 import Parents from './pages/Parents/Parents';
 import Students from './pages/Students/Students';
 import Managers from './pages/Managers/Managers';
 import Notifications from './pages/Notifications/Notifications';
+import Announcements from './pages/Announcements/Announcements';
+import EmailPage from './pages/Email/Email';
+import SMSPage from './pages/SMS/SMS';
+import WhatsAppPage from './pages/WhatsApp/WhatsApp';
+// import RolesPermissionsPage from './pages/RolesPermissions/RolesPermissions';
+import LearningResources from './pages/LearningResources/LearningResources';
 import Bookmarks from './pages/Bookmarks/Bookmarks';
 import Proctor from './pages/Proctor/Proctor';
 import ProctorDashboard from './pages/Proctor/ProctorDashboard';
@@ -46,6 +53,9 @@ import ReattemptRequests from './pages/ReattemptRequests/ReattemptRequests';
 import Classes from './pages/Classes/Classes';
 import Batches from './pages/Batches/Batches';
 import Levels from './pages/Levels/Levels';
+import Instructions from './pages/Instructions/Instructions';
+import UserActivityLogs from './pages/ActivityLogs/UserActivityLogs';
+import Institutions from './pages/Institutions/Institutions';
 // import StudentExamReset from './pages/StudentExamReset/StudentExamReset';
 
 function App() {
@@ -74,11 +84,12 @@ function App() {
           {/* <Route path="student-preferences" element={<StudentPreferences />} /> */}
           <Route path="edit-requests" element={<ProfileEditRequests />} />
           <Route path="categories" element={<Categories />} />
-          <Route path="subcategories" element={<SubCategories />} />
-          <Route path="subjects" element={<Subjects />} />
+          <Route path="subcategories" element={<Navigate to="/admin/categories" replace />} />
+          <Route path="subjects" element={<Navigate to="/admin/categories" replace />} />
           <Route path="classes" element={<Classes />} />
-          <Route path="batches" element={<Batches />} />
-          <Route path="levels" element={<Levels />} />
+          <Route path="batches" element={<Navigate to="/admin/classes" replace />} />
+          <Route path="levels" element={<Navigate to="/admin/classes" replace />} />
+          <Route path="instructions" element={<Instructions />} />
           <Route path="exam-types" element={<ExamTypes />} />
           <Route path="questions" element={<Questions />} />
           {/* <Route path="question-papers" element={<QuestionPapers />} /> */}
@@ -88,25 +99,34 @@ function App() {
           <Route path="exam-levels" element={<ExamLevels />} />
           <Route path="exam-attempts" element={<ExamAttempts />} />
           <Route path="exam-events" element={<ExamEvents />} />
-          <Route path="exam-purchases" element={<ExamPurchases />} />
+          <Route path="exam-purchases" element={<ProtectedRoute requiredPermission="VIEW_INVOICES_PURCHASES"><ExamPurchases /></ProtectedRoute>} />
           <Route path="reattempt-requests" element={<ReattemptRequests />} />
           {/* <Route path="reset-exams" element={<StudentExamReset />} /> */}
-          <Route path="enrollment-plans" element={<EnrollmentPlans />} />
-          <Route path="results" element={<Results />} />
-          <Route path="answer-keys" element={<AnswerKeys />} />
+          <Route path="enrollment-plans" element={<ProtectedRoute requiredPermission="MANAGE_ENROLLMENT_PLANS"><EnrollmentPlans /></ProtectedRoute>} />
+          <Route path="results" element={<ProtectedRoute requiredPermission="VIEW_RESULTS"><Results /></ProtectedRoute>} />
+          <Route path="answer-keys" element={<ProtectedRoute requiredPermission="VIEW_ANSWER_KEYS"><AnswerKeys /></ProtectedRoute>} />
           <Route path="rewards" element={<Rewards />} />
-          <Route path="wallet" element={<WalletPage />} />
-          <Route path="wallet-credit" element={<WalletCredit />} />
-          <Route path="certificates" element={<CertificateGeneration />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="analytics" element={<Analytics />} />
+          <Route path="wallet" element={<ProtectedRoute requiredPermission="VIEW_WALLET"><WalletPage /></ProtectedRoute>} />
+          <Route path="wallet-credit" element={<ProtectedRoute requiredPermission="CREDIT_WALLET"><WalletCredit /></ProtectedRoute>} />
+          <Route path="certificates" element={<ProtectedRoute requiredPermission="MANAGE_CERTIFICATES"><CertificateGeneration /></ProtectedRoute>} />
+          <Route path="reports" element={<ProtectedRoute requiredPermission="VIEW_ANALYTICS"><Reports /></ProtectedRoute>} />
+          <Route path="activity-logs" element={<ProtectedRoute requiredPermission="VIEW_ANALYTICS"><UserActivityLogs /></ProtectedRoute>} />
+          <Route path="institutions" element={<ProtectedRoute requiredPermission="VIEW_USERS"><Institutions /></ProtectedRoute>} />
+          <Route path="analytics" element={<ProtectedRoute requiredPermission="VIEW_ANALYTICS"><Analytics /></ProtectedRoute>} />
+          <Route path="announcements" element={<Announcements />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="bookmarks" element={<Bookmarks />} />
           <Route path="proctor" element={<Proctor />} />
           <Route path="live-monitoring" element={<ProctorDashboard />} />
           <Route path="calculator-settings" element={<CalculatorSettings />} />
           <Route path="messages" element={<Messages />} />
+          <Route path="email" element={<EmailPage />} />
+          <Route path="sms" element={<SMSPage />} />
+          <Route path="whatsapp" element={<WhatsAppPage />} />
+          <Route path="learning-resources" element={<LearningResources />} />
           <Route path="feedback" element={<Feedback />} />
+          <Route path="queries" element={<StudentQueries />} />
+          {/* <Route path="roles-permissions" element={<ProtectedRoute requiredPermission="MANAGE_ROLES_PERMISSIONS"><RolesPermissionsPage /></ProtectedRoute>} /> */}
           <Route path="password-reset" element={<PasswordReset />} />
           <Route path="settings" element={<Settings />} />
         </Route>

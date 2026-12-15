@@ -23,7 +23,10 @@
 }
 
 .wallet-stats-grid {
-  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6;
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
 }
 
 .table-container {

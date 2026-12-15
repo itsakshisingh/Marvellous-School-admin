@@ -1,216 +1,91 @@
 .messages-page {
-  @apply space-y-6;
+  width: 100%;
 }
 
-.page-header {
-  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+.messages-page .page-header {
+  margin-bottom: 1.5rem;
 }
 
-.page-title {
-  @apply text-2xl font-bold text-gray-900;
+.messages-page .page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #111827;
 }
 
-.page-description {
-  @apply text-sm text-gray-500;
+.messages-page .page-description {
+  color: #6b7280;
+  font-size: 0.875rem;
 }
 
-.btn-primary {
-  @apply bg-purple-600 hover:bg-purple-700 text-white;
+/* Navigation Tabs */
+.message-navigation-tabs button {
+  outline: none;
 }
 
-.btn-secondary {
-  @apply bg-blue-600 hover:bg-blue-700 text-white;
+/* Modal Overlay & Container */
+.messages-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(15, 23, 42, 0.7) !important;
+  backdrop-filter: blur(8px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 9999 !important;
+  padding: 1rem !important;
+  animation: fadeIn 0.2s ease-out;
 }
 
-.btn-success {
-  @apply bg-green-600 hover:bg-green-700 text-white;
+.messages-compose-modal {
+  background: #ffffff !important;
+  border-radius: 1.25rem !important;
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35) !important;
+  border: 1px solid #e2e8f0 !important;
+  overflow: hidden !important;
+  animation: slideUp 0.3s ease-out;
+  position: relative !important;
 }
 
-.alert-info {
-  @apply bg-blue-50 border border-blue-200 text-blue-700;
+/* Custom Sleek Scrollbar */
+.message-list-container::-webkit-scrollbar,
+.messages-compose-modal form::-webkit-scrollbar {
+  width: 6px;
 }
 
-.alert-warning {
-  @apply bg-yellow-50 border border-yellow-200 text-yellow-700;
+.message-list-container::-webkit-scrollbar-track,
+.messages-compose-modal form::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 999px;
 }
 
-.message-tabs {
-  @apply flex gap-1 p-1 bg-gray-100 rounded-lg;
+.message-list-container::-webkit-scrollbar-thumb,
+.messages-compose-modal form::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
 }
 
-.tab-button {
-  @apply flex-1 flex items-center justify-center gap-2 py-2 px-3 text-sm font-medium rounded-md transition-colors;
-  @apply text-gray-600 hover:text-gray-800;
+.message-list-container::-webkit-scrollbar-thumb:hover,
+.messages-compose-modal form::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
-.tab-button.active {
-  @apply bg-white text-purple-600 shadow-sm;
+/* Radio Card */
+.messages-compose-modal .radio-card {
+  transition: all 0.2s ease;
 }
 
-.message-type-badge {
-  @apply text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full ml-2;
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.messages-container {
-  @apply grid grid-cols-1 lg:grid-cols-3 gap-6;
-}
-
-.messages-sidebar {
-  @apply lg:col-span-1;
-}
-
-.message-content {
-  @apply lg:col-span-2;
-}
-
-.search-box {
-  @apply relative;
-}
-
-.search-icon {
-  @apply absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400;
-}
-
-.search-input {
-  @apply pl-10 w-full;
-}
-
-.message-list {
-  @apply space-y-2;
-}
-
-.message-item {
-  @apply flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors relative;
-}
-
-.message-item.active {
-  @apply bg-purple-50 border-l-4 border-purple-500;
-}
-
-.message-item.unread {
-  @apply bg-blue-50/50;
-}
-
-.avatar-circle {
-  @apply w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-medium text-sm;
-}
-
-/* Modal Styles */
-.modal-overlay {
-  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50;
-}
-
-.modal-content {
-  @apply bg-white rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto;
-}
-
-.modal-header {
-  @apply flex items-center justify-between p-6 border-b;
-}
-
-.modal-title {
-  @apply text-lg font-semibold;
-}
-
-.modal-body {
-  @apply p-6;
-}
-
-.modal-footer {
-  @apply flex items-center justify-end gap-3 p-6 border-t;
-}
-
-.form-group {
-  @apply space-y-2;
-}
-
-.form-group label {
-  @apply text-sm font-medium text-gray-700;
-}
-
-/* Empty State */
-.empty-state {
-  @apply py-8 px-4;
-}
-
-.message-avatar {
-  @apply w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white flex-shrink-0;
-}
-
-.message-preview {
-  @apply flex-1 min-w-0;
-}
-
-.message-header {
-  @apply flex items-center justify-between mb-1;
-}
-
-.sender-name {
-  @apply font-medium text-gray-900 text-sm;
-}
-
-.message-time {
-  @apply text-xs text-gray-500;
-}
-
-.message-subject {
-  @apply text-sm font-medium text-gray-700 truncate mb-1;
-}
-
-.message-excerpt {
-  @apply text-xs text-gray-500 truncate;
-}
-
-.unread-badge {
-  @apply bg-purple-100 text-purple-700 text-xs;
-}
-
-.sender-avatar {
-  @apply w-12 h-12 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-semibold;
-}
-
-.sender-name-large {
-  @apply font-semibold text-gray-900;
-}
-
-.sender-email {
-  @apply text-sm text-gray-500;
-}
-
-.message-body {
-  @apply space-y-4;
-}
-
-.message-subject-large {
-  @apply text-xl font-semibold text-gray-900;
-}
-
-.message-date {
-  @apply text-sm text-gray-500;
-}
-
-.message-text {
-  @apply space-y-3 text-gray-700 border-t border-b border-gray-200 py-4 my-4;
-}
-
-.reply-section {
-  @apply mt-6;
-}
-
-.reply-title {
-  @apply font-semibold text-gray-900 mb-3;
-}
-
-.reply-textarea {
-  @apply w-full rounded-lg border border-gray-300 p-3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none;
-}
-
-.reply-actions {
-  @apply mt-3 flex justify-end;
-}
-
-@media (max-width: 1024px) {
-  .messages-container {
-    @apply grid-cols-1;
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }

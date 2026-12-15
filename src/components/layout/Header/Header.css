@@ -26,16 +26,48 @@
   @apply flex items-center gap-4;
 }
 
-.search-box {
-  @apply relative hidden md:block;
+.header-search-box {
+  position: relative;
+  display: none;
 }
 
-.search-icon {
-  @apply absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400;
+@media (min-width: 768px) {
+  .header-search-box {
+    display: block;
+  }
 }
 
-.search-input {
-  @apply pl-10 w-64 h-9 bg-gray-50 border-gray-200;
+.header-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: #94a3b8;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.header-search-input {
+  padding-left: 38px !important;
+  padding-right: 12px !important;
+  width: 260px !important;
+  height: 38px !important;
+  background-color: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  color: #1e293b !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: all 0.2s ease !important;
+}
+
+.header-search-input:focus {
+  background-color: #ffffff !important;
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.15) !important;
 }
 
 .icon-btn {
@@ -66,6 +98,51 @@
   @apply flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium;
 }
 
+/* Google Translate */
+.google-translate-wrapper {
+  @apply relative flex items-center gap-1;
+}
+
+.translate-globe-icon {
+  @apply h-4 w-4 text-gray-500;
+}
+
+/* Hide Google Translate top banner only, not the inline widget */
+.goog-te-banner-frame.skiptranslate {
+  display: none !important;
+}
+
+body > .skiptranslate {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+#google_translate_element .skiptranslate {
+  display: block !important;
+}
+
+/* Style the Google Translate dropdown */
+.goog-te-gadget {
+  font-family: inherit !important;
+  font-size: 0 !important;
+}
+
+.goog-te-gadget .goog-te-combo {
+  @apply h-9 px-2 py-1 text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700 cursor-pointer;
+  font-family: inherit !important;
+}
+
+.goog-te-gadget .goog-te-combo:focus {
+  @apply outline-none ring-2 ring-purple-500 border-purple-500;
+}
+
+.goog-te-gadget > span {
+  display: none !important;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .greeting-text {
@@ -78,5 +155,9 @@
   
   .invite-btn {
     @apply px-3;
+  }
+
+  .translate-globe-icon {
+    @apply hidden;
   }
 }

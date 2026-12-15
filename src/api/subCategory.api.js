@@ -5,7 +5,7 @@ import api from '@/lib/api';
  * @returns {Promise<Array>} List of all active subcategories
  */
 export const getAllSubCategories = async () => {
-  const response = await api.get('/subcategories/');
+  const response = await api.get('/sub-categories/');
   return response.data;
 };
 
@@ -15,7 +15,7 @@ export const getAllSubCategories = async () => {
  * @returns {Promise<Array>} List of subcategories under the specified category
  */
 export const getSubCategoriesByCategory = async (categoryId) => {
-  const response = await api.get(`/subcategories/by-category/${categoryId}`);
+  const response = await api.get(`/sub-categories/by-category/${categoryId}`);
   return response.data;
 };
 
@@ -25,7 +25,7 @@ export const getSubCategoriesByCategory = async (categoryId) => {
  * @returns {Promise<Object>} Created subcategory
  */
 export const createSubCategory = async (subCategoryData) => {
-  const response = await api.post('/subcategories/create', subCategoryData);
+  const response = await api.post('/sub-categories/create', subCategoryData);
   return response.data;
 };
 
@@ -36,7 +36,7 @@ export const createSubCategory = async (subCategoryData) => {
  * @returns {Promise<Object>} Updated subcategory
  */
 export const updateSubCategory = async (subCategoryId, subCategoryData) => {
-  const response = await api.put(`/subcategories/update/${subCategoryId}`, subCategoryData);
+  const response = await api.put(`/sub-categories/update/${subCategoryId}`, subCategoryData);
   return response.data;
 };
 
@@ -46,7 +46,7 @@ export const updateSubCategory = async (subCategoryId, subCategoryData) => {
  * @returns {Promise<Object>} Success message
  */
 export const deleteSubCategory = async (subCategoryId) => {
-  const response = await api.delete(`/subcategories/delete/${subCategoryId}`);
+  const response = await api.delete(`/sub-categories/delete/${subCategoryId}`);
   return response.data;
 };
 

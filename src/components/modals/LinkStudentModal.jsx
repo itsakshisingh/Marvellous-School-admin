@@ -99,13 +99,14 @@ export default function LinkStudentModal({ parent, onClose, onSuccess }) {
 
         <div className="modal-body">
           <div className="search-section">
-            <div className="search-box">
-              <Search className="w-4 h-4 search-icon" />
+            <div className="relative w-full">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
               <Input
                 type="text"
                 placeholder="Search students by name, email, or phone..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9 h-10 w-full"
               />
             </div>
           </div>

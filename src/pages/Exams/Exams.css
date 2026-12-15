@@ -48,11 +48,11 @@
   @apply space-y-4;
 }
 
-.search-box {
+.filters-container .search-box {
   @apply flex items-center gap-3 px-4 py-3 border border-gray-300 rounded-lg focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-200 bg-white transition-all;
 }
 
-.search-input {
+.filters-container .search-input {
   @apply flex-1 outline-none text-sm text-gray-900 placeholder-gray-500;
 }
 
@@ -240,15 +240,15 @@ textarea.form-input {
   @apply grid grid-cols-1 sm:grid-cols-2 gap-4;
 }
 
-.detail-item {
+.detail-grid .detail-item {
   @apply space-y-1;
 }
 
-.detail-label {
+.detail-grid .detail-label {
   @apply text-sm font-semibold text-gray-600;
 }
 
-.detail-value {
+.detail-grid .detail-value {
   @apply text-sm text-gray-900;
 }
 

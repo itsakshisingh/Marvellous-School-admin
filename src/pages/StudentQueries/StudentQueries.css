@@ -1,0 +1,14 @@
+.student-queries-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.query-card {
+  transition: all 0.2s ease;
+}
+
+.query-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+

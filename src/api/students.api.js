@@ -46,10 +46,10 @@ export const studentsAPI = {
   },
 
   // Get all students
-  getAllStudents: async () => {
+  getAllStudents: async (params = {}) => {
     try {
       console.log('🔍 [Students API] Fetching students from /users/list...');
-      const response = await api.get('/users/list');
+      const response = await api.get('/users/list', { params });
       console.log('✅ [Students API] Response:', response.data);
       console.log('📊 [Students API] Data type:', Array.isArray(response.data) ? 'Array' : 'Object');
 

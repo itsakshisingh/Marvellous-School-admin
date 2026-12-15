@@ -7,11 +7,17 @@
 export const PERMISSIONS = {
     // ============ User Management ============
     VIEW_USERS: ['super_admin', 'admin', 'teacher'],
+    CREATE_USER: ['super_admin', 'admin'],
     CREATE_ADMIN: ['super_admin'], // Only super admin can create admin users
     CREATE_TEACHER: ['super_admin', 'admin'],
+    EDIT_USER: ['super_admin', 'admin'],
+    BLOCK_USER: ['super_admin', 'admin'],
     DELETE_USER: ['super_admin', 'admin', 'teacher'],
     CHANGE_ROLE: ['super_admin'], // Only super admin can change user roles
+    RESET_PASSWORD: ['super_admin', 'admin'],
     VIEW_EDIT_REQUESTS: ['super_admin'], // Profile edit requests
+    APPROVE_EDIT_REQUESTS: ['super_admin', 'admin'],
+    MANAGE_ROLES_PERMISSIONS: ['super_admin'], // Only Super Admin can manage roles & permissions
 
     // ============ Parents & Students ============
     VIEW_PARENTS: ['super_admin', 'admin'],
@@ -29,12 +35,17 @@ export const PERMISSIONS = {
     APPROVE_QUESTIONS: ['super_admin', 'admin'],
 
     // ============ Exam Management ============
+    VIEW_EXAMS: ['super_admin', 'admin', 'teacher'],
+    CREATE_EXAMS: ['super_admin', 'admin', 'teacher'],
+    EDIT_EXAMS: ['super_admin', 'admin', 'teacher'],
+    DELETE_EXAMS: ['super_admin', 'admin', 'teacher'],
     MANAGE_EXAMS: ['super_admin', 'admin', 'teacher'],
     SCHEDULE_EXAMS: ['super_admin', 'admin', 'teacher'],
     PUBLISH_EXAMS: ['super_admin', 'admin'],
     UNPUBLISH_EXAMS: ['super_admin', 'admin'],
     VIEW_EXAM_ATTEMPTS: ['super_admin', 'admin'],
     VIEW_EXAM_LEVELS: ['super_admin', 'admin', 'teacher'],
+    LIVE_MONITORING: ['super_admin', 'admin'],
 
     // ============ Results & Rewards ============
     VIEW_RESULTS: ['super_admin', 'admin'],
@@ -48,11 +59,18 @@ export const PERMISSIONS = {
     VIEW_WALLET: ['super_admin', 'admin'],
     CREDIT_WALLET: ['super_admin', 'admin'],
     APPROVE_WITHDRAWALS: ['super_admin', 'admin'],
+    VIEW_INVOICES_PURCHASES: ['super_admin', 'admin'],
+    VIEW_REPORTS: ['super_admin', 'admin'],
 
     // ============ Communication ============
+    MANAGE_ANNOUNCEMENTS: ['super_admin', 'admin', 'teacher'],
     MANAGE_MESSAGES: ['super_admin', 'admin'],
+    MANAGE_EMAIL: ['super_admin', 'admin'],
+    MANAGE_SMS: ['super_admin', 'admin'],
+    MANAGE_WHATSAPP: ['super_admin', 'admin'],
     MANAGE_FEEDBACK: ['super_admin', 'admin'],
     MANAGE_NOTIFICATIONS: ['super_admin', 'admin'],
+    MANAGE_QUERIES: ['super_admin', 'admin'],
 
     // ============ Analytics & Settings ============
     VIEW_ANALYTICS: ['super_admin', 'admin'],
@@ -67,6 +85,9 @@ export const PERMISSIONS = {
 
     // ============ Certificates ============
     MANAGE_CERTIFICATES: ['super_admin', 'admin'],
+
+    // ============ Learning Resources ============
+    MANAGE_LEARNING_RESOURCES: ['super_admin', 'admin', 'teacher'],
 };
 
 /**
@@ -77,6 +98,72 @@ export const PERMISSIONS = {
  */
 export const hasPermission = (userRole, permission) => {
     if (!userRole || !permission) return false;
+    if (userRole === 'super_admin') return true; // Super Admin always has full access
+
+    // Strict check for Super Admin exclusive features
+    if (permission === 'MANAGE_ROLES_PERMISSIONS') {
+        return userRole === 'super_admin';
+    }
+
+    // Check dynamic permission overrides stored in localStorage (synced with database)
+    try {
+        const cachedDynamic = localStorage.getItem('rolePermissionsData');
+        if (cachedDynamic) {
+            const dynamicPerms = JSON.parse(cachedDynamic);
+            const roleDoc = Array.isArray(dynamicPerms) ? dynamicPerms.find(d => d.role === userRole) : null;
+            if (roleDoc?.permissions) {
+                const p = roleDoc.permissions;
+                // Communication mappings
+                if (permission === 'MANAGE_ANNOUNCEMENTS') return p.communication?.manageAnnouncements !== false;
+                if (permission === 'MANAGE_NOTIFICATIONS') return p.communication?.manageNotifications !== false;
+                if (permission === 'MANAGE_MESSAGES') return p.communication?.manageMessages !== false;
+                if (permission === 'MANAGE_EMAIL') return p.communication?.manageEmail !== false;
+                if (permission === 'MANAGE_SMS') return p.communication?.manageSMS !== false;
+                if (permission === 'MANAGE_WHATSAPP') return p.communication?.manageWhatsApp !== false;
+                if (permission === 'MANAGE_FEEDBACK') return p.communication?.manageFeedback !== false;
+                if (permission === 'MANAGE_QUERIES') return p.communication?.manageQueries !== false;
+
+                // User Management mappings
+                if (permission === 'VIEW_USERS') return p.userManagement?.viewUsers !== false;
+                if (permission === 'CREATE_USER' || permission === 'CREATE_TEACHER') return p.userManagement?.createUsers !== false;
+                if (permission === 'EDIT_USER') return p.userManagement?.editUsers !== false;
+                if (permission === 'BLOCK_USER') return p.userManagement?.blockUsers !== false;
+                if (permission === 'DELETE_USER') return p.userManagement?.deleteUsers !== false;
+                if (permission === 'CHANGE_ROLE') return p.userManagement?.manageRoles !== false;
+                if (permission === 'RESET_PASSWORD') return p.userManagement?.resetPasswords !== false;
+                if (permission === 'VIEW_EDIT_REQUESTS' || permission === 'APPROVE_EDIT_REQUESTS') return p.userManagement?.approveEditRequests !== false;
+
+                // Exam Management mappings (8 Toggles)
+                if (permission === 'VIEW_EXAMS') return p.examManagement?.viewExams !== false;
+                if (permission === 'CREATE_EXAMS' || permission === 'EDIT_EXAMS' || permission === 'SCHEDULE_EXAMS') return p.examManagement?.createExams !== false;
+                if (permission === 'PUBLISH_EXAMS' || permission === 'UNPUBLISH_EXAMS') return p.examManagement?.publishExams !== false;
+                if (permission === 'DELETE_EXAMS') return p.examManagement?.deleteExams !== false;
+                if (permission === 'MANAGE_EXAMS') return p.examManagement?.viewExams !== false || p.examManagement?.createExams !== false;
+                if (permission === 'MANAGE_QUESTIONS' || permission === 'BULK_UPLOAD_QUESTIONS' || permission === 'APPROVE_QUESTIONS') return p.examManagement?.manageQuestions !== false;
+                if (permission === 'MANAGE_CATEGORIES' || permission === 'MANAGE_SUBCATEGORIES' || permission === 'MANAGE_SUBJECTS') return p.examManagement?.manageCategories !== false;
+                if (permission === 'VIEW_EXAM_LEVELS') return p.examManagement?.manageLevels !== false;
+                if (permission === 'LIVE_MONITORING' || permission === 'VIEW_PROCTOR') return p.examManagement?.liveMonitoring !== false;
+                if (permission === 'VIEW_EXAM_ATTEMPTS') return p.examManagement?.viewExams !== false;
+
+                // Results mappings (5 Toggles)
+                if (permission === 'VIEW_RESULTS') return p.resultsAndEvaluation?.viewResults !== false;
+                if (permission === 'EVALUATE_RESULTS') return p.resultsAndEvaluation?.evaluateCopies !== false;
+                if (permission === 'PUBLISH_RESULTS') return p.resultsAndEvaluation?.publishResults !== false;
+                if (permission === 'VIEW_ANSWER_KEYS') return p.resultsAndEvaluation?.viewAnswerKeys !== false;
+                if (permission === 'MANAGE_CERTIFICATES') return p.resultsAndEvaluation?.generateCertificates !== false;
+
+                // Financial mappings (5 Toggles)
+                if (permission === 'VIEW_WALLET') return p.financeAndReports?.viewWallet !== false;
+                if (permission === 'CREDIT_WALLET') return p.financeAndReports?.creditDebitWallet !== false;
+                if (permission === 'VIEW_INVOICES_PURCHASES') return p.financeAndReports?.viewInvoicesPurchases !== false;
+                if (permission === 'VIEW_ANALYTICS' || permission === 'VIEW_REPORTS') return p.financeAndReports?.viewAnalyticsReports !== false;
+                if (permission === 'MANAGE_ENROLLMENT_PLANS') return p.financeAndReports?.manageEnrollmentPlans !== false;
+            }
+        }
+    } catch (e) {
+        console.error('Error checking dynamic permissions:', e);
+    }
+
     return PERMISSIONS[permission]?.includes(userRole) || false;
 };
 
@@ -124,11 +211,17 @@ export const getAllowedRoutes = (userRole) => {
     }
 
     // Exam Management
-    if (hasPermission(userRole, 'MANAGE_EXAMS')) {
-        routes.push('/admin/exams', '/admin/exam-levels');
+    if (hasPermission(userRole, 'VIEW_EXAMS')) {
+        routes.push('/admin/exams');
+    }
+    if (hasPermission(userRole, 'VIEW_EXAM_LEVELS')) {
+        routes.push('/admin/exam-levels');
     }
     if (hasPermission(userRole, 'VIEW_EXAM_ATTEMPTS')) {
-        routes.push('/admin/exam-attempts', '/admin/exam-purchases');
+        routes.push('/admin/exam-attempts');
+    }
+    if (hasPermission(userRole, 'VIEW_INVOICES_PURCHASES')) {
+        routes.push('/admin/exam-purchases');
     }
     if (hasPermission(userRole, 'VIEW_ANSWER_KEYS')) {
         routes.push('/admin/answer-keys');
@@ -151,6 +244,9 @@ export const getAllowedRoutes = (userRole) => {
     }
 
     // Communication
+    if (hasPermission(userRole, 'MANAGE_ANNOUNCEMENTS')) {
+        routes.push('/admin/announcements');
+    }
     if (hasPermission(userRole, 'MANAGE_MESSAGES')) {
         routes.push('/admin/messages');
     }
@@ -162,14 +258,17 @@ export const getAllowedRoutes = (userRole) => {
     }
 
     // Analytics & Settings
-    if (hasPermission(userRole, 'VIEW_ANALYTICS')) {
-        routes.push('/admin/analytics');
+    if (hasPermission(userRole, 'VIEW_ANALYTICS') || hasPermission(userRole, 'VIEW_REPORTS')) {
+        routes.push('/admin/analytics', '/admin/reports', '/admin/activity-logs');
+    }
+    if (hasPermission(userRole, 'MANAGE_ROLES_PERMISSIONS')) {
+        routes.push('/admin/roles-permissions');
     }
     if (hasPermission(userRole, 'VIEW_BOOKMARKS')) {
         routes.push('/admin/bookmarks');
     }
-    if (hasPermission(userRole, 'VIEW_PROCTOR')) {
-        routes.push('/admin/proctor');
+    if (hasPermission(userRole, 'VIEW_PROCTOR') || hasPermission(userRole, 'LIVE_MONITORING')) {
+        routes.push('/admin/proctor', '/admin/live-monitoring');
     }
     if (hasPermission(userRole, 'CALCULATOR_SETTINGS')) {
         routes.push('/admin/calculator-settings');

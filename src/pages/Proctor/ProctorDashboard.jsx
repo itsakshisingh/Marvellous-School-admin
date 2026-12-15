@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import React from 'react';
 import { Monitor, Users, Video, RefreshCw, AlertCircle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -6,11 +6,25 @@ import { Button } from '@/components/ui/button';
 import { proctorAPI } from '@/api/proctor.api';
 import StudentVideoTile from '@/components/StudentVideoTile';
 import { useAgoraClient } from '@/hooks/useAgoraClient';
+import { hasPermission } from '@/config/permissions';
 import './ProctorDashboard.css';
 
 const AGORA_APP_ID = import.meta.env.VITE_AGORA_APP_ID || '';
 
 export default function ProctorDashboard() {
+    const currentLoggedInRole = useMemo(() => {
+        try {
+            const uStr = localStorage.getItem('user');
+            if (uStr) {
+                const u = JSON.parse(uStr);
+                return (u.role || '').toLowerCase();
+            }
+        } catch (_) {}
+        return '';
+    }, []);
+
+    const canLiveMonitor = useMemo(() => hasPermission(currentLoggedInRole, 'LIVE_MONITORING'), [currentLoggedInRole]);
+
     const [activeStudents, setActiveStudents] = useState([]);
     const [studentTokens, setStudentTokens] = useState({});
     const [loading, setLoading] = useState(true);
@@ -189,6 +203,20 @@ export default function ProctorDashboard() {
                     <code className="bg-gray-100 px-4 py-2 rounded">
                         VITE_AGORA_APP_ID=your_app_id_here
                     </code>
+                </div>
+            </div>
+        );
+    }
+
+    if (!canLiveMonitor) {
+        return (
+            <div className="proctor-dashboard">
+                <div className="p-8 text-center bg-white rounded-lg border border-gray-200 shadow-sm mt-6">
+                    <div className="w-12 h-12 mx-auto mb-3 text-red-500 bg-red-100 rounded-full flex items-center justify-center font-bold text-xl">🔒</div>
+                    <h2 className="text-xl font-bold text-gray-800 mb-2">Access Restricted</h2>
+                    <p className="text-gray-600 max-w-md mx-auto">
+                        Super Admin has disabled your permission for Live Exam Proctoring. Please contact your administrator if you need access.
+                    </p>
                 </div>
             </div>
         );

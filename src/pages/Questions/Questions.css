@@ -24,7 +24,10 @@
 
 /* Stats Grid */
 .stats-grid {
-  @apply grid grid-cols-1 sm:grid-cols-3 gap-4;
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
 }
 
 .stat-card {
@@ -44,11 +47,11 @@
   @apply space-y-4;
 }
 
-.search-box {
+.filters-container .search-box {
   @apply flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-200 w-full;
 }
 
-.search-input {
+.filters-container .search-input {
   @apply flex-1 outline-none text-sm;
 }
 

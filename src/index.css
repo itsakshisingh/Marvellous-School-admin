@@ -69,3 +69,16 @@
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
+
+/* Universal Search Bar & Search Icon Alignment */
+.search-icon {
+  pointer-events: none !important;
+}
+
+/* Ensure Webkit search inputs don't add default search decorations that collide with icons */
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+}

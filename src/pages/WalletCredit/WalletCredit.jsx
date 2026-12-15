@@ -6,9 +6,19 @@ import { Badge } from '@/components/ui/badge';
 import CreditWalletModal from '@/components/modals/CreditWalletModal';
 import { creditWallet, getAllWallets } from '@/api/wallet.api';
 import { studentsAPI } from '@/api/students.api';
+import { hasPermission } from '@/config/permissions';
 import './WalletCredit.css';
 
 export default function WalletCredit() {
+    const userRole = (() => {
+        try {
+            return JSON.parse(localStorage.getItem('user'))?.role || 'admin';
+        } catch {
+            return 'admin';
+        }
+    })();
+    const canCredit = hasPermission(userRole, 'CREDIT_WALLET');
+
     const [students, setStudents] = useState([]);
     const [filteredStudents, setFilteredStudents] = useState([]);
     const [wallets, setWallets] = useState({});
@@ -122,6 +132,10 @@ export default function WalletCredit() {
     };
 
     const openCreditModal = (student) => {
+        if (!canCredit) {
+            alert('Access Denied: Super Admin has restricted wallet credit/debit for your role.');
+            return;
+        }
         setSelectedStudent(student);
         setIsModalOpen(true);
     };
@@ -274,7 +288,7 @@ export default function WalletCredit() {
                                                     variant="default"
                                                     size="sm"
                                                     onClick={() => openCreditModal(student)}
-                                                    disabled={student.isActive === false}
+                                                    disabled={student.isActive === false || !canCredit}
                                                     className="flex items-center gap-2"
                                                 >
                                                     <Send className="w-4 h-4" />

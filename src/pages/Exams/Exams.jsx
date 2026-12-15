@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
-import { Plus, Settings, Search, Edit, Trash2, Calendar, Eye, CheckCircle, XCircle, Clock, FileText, Upload, Save } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { Plus, Settings, Search, Edit, Trash2, Calendar, Eye, CheckCircle, XCircle, Clock, FileText, Upload, Save, Layers, ChevronDown, ChevronUp, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { hasPermission } from "@/config/permissions";
 import * as examAPI from "@/api/exam.api";
+import * as examLevelAPI from "@/api/examLevel.api";
 import * as categoryAPI from "@/api/category.api";
 import * as subCategoryAPI from "@/api/subCategory.api";
 import * as subjectAPI from "@/api/subject.api";
@@ -11,9 +13,11 @@ import * as resultAPI from "@/api/result.api";
 import * as classAPI from "@/api/class.api";
 import * as batchAPI from "@/api/batch.api";
 import * as levelAPI from "@/api/level.api";
+import * as instructionAPI from "@/api/instruction.api";
 import { useNavigate } from "react-router-dom";
 import RichTextEditor from "@/components/RichTextEditor/RichTextEditor";
 import "./Exams.css";
+import "./InstructionTemplate.css";
 
 const formatDateTime = (date) => {
   if (!date) return "Not Scheduled";
@@ -52,6 +56,40 @@ const formatDateTime = (date) => {
 
 export default function Exams() {
   const navigate = useNavigate();
+
+  const currentLoggedInRole = useMemo(() => {
+    try {
+      const uStr = localStorage.getItem('user');
+      if (uStr) {
+        const u = JSON.parse(uStr);
+        return (u.role || '').toLowerCase();
+      }
+    } catch (_) {}
+    return '';
+  }, []);
+
+  const currentUserId = useMemo(() => {
+    try {
+      const uStr = localStorage.getItem('user');
+      if (uStr) {
+        const u = JSON.parse(uStr);
+        if (u._id || u.id) return u._id || u.id;
+      }
+      const tok = localStorage.getItem('employeeToken') || localStorage.getItem('token');
+      if (tok) {
+        const payload = JSON.parse(atob(tok.split('.')[1]));
+        return payload.id || payload._id || null;
+      }
+    } catch (_) {}
+    return null;
+  }, []);
+
+  const canViewExams = useMemo(() => hasPermission(currentLoggedInRole, 'VIEW_EXAMS'), [currentLoggedInRole]);
+  const canCreateExam = useMemo(() => hasPermission(currentLoggedInRole, 'CREATE_EXAMS'), [currentLoggedInRole]);
+  const canPublishExam = useMemo(() => hasPermission(currentLoggedInRole, 'PUBLISH_EXAMS'), [currentLoggedInRole]);
+  const canDeleteExam = useMemo(() => hasPermission(currentLoggedInRole, 'DELETE_EXAMS'), [currentLoggedInRole]);
+  const canManageLevels = useMemo(() => hasPermission(currentLoggedInRole, 'VIEW_EXAM_LEVELS'), [currentLoggedInRole]);
+
   const [exams, setExams] = useState([]);
   const [filteredExams, setFilteredExams] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -60,11 +98,15 @@ export default function Exams() {
   const [classes, setClasses] = useState([]);
   const [batches, setBatches] = useState([]);
   const [levels, setLevels] = useState([]);
+  const [instructions, setInstructions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [phaseFilter, setPhaseFilter] = useState('all'); // 'all' | 'live' | 'upcoming' | 'published' | 'past' | 'draft'
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const EXAMS_PER_PAGE = 10;
 
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -75,20 +117,80 @@ export default function Exams() {
   const [examResults, setExamResults] = useState([]);
   const [loadingResults, setLoadingResults] = useState(false);
 
+  // Inline Levels state (for Create & Edit Exam forms)
+  const [inlineLevels, setInlineLevels] = useState([]); // [{_id?, name, order, passPercentage, questions:[]}]
+  const [originalLevelIds, setOriginalLevelIds] = useState([]);
+  const [inlineQuestions, setInlineQuestions] = useState([]); // all available questions
+  const [inlineQuestionsLoading, setInlineQuestionsLoading] = useState(false);
+  const [expandedLevelIdx, setExpandedLevelIdx] = useState(null); // which level's question picker is open
+  const [inlineQFilter, setInlineQFilter] = useState({ category: '', subCategory: '', subject: '', search: '', onlyMine: false });
+
+  const fetchInlineQuestions = async () => {
+    setInlineQuestionsLoading(true);
+    try {
+      const data = await examLevelAPI.getQuestionsForAssignment({ limit: 1000 });
+      setInlineQuestions(Array.isArray(data) ? data : data?.questions || []);
+    } catch (e) {
+      console.error('fetchInlineQuestions error', e);
+    } finally {
+      setInlineQuestionsLoading(false);
+    }
+  };
+
+  const addInlineLevel = () => {
+    const nextOrder = inlineLevels.length + 1;
+    setInlineLevels(prev => [...prev, { name: `Level ${nextOrder}`, order: nextOrder, passPercentage: 50, questions: [] }]);
+    if (inlineQuestions.length === 0) fetchInlineQuestions();
+  };
+
+  const removeInlineLevel = (idx) => {
+    setInlineLevels(prev => prev.filter((_, i) => i !== idx));
+    if (expandedLevelIdx === idx) setExpandedLevelIdx(null);
+  };
+
+  const updateInlineLevel = (idx, field, value) => {
+    setInlineLevels(prev => prev.map((lvl, i) => i === idx ? { ...lvl, [field]: value } : lvl));
+  };
+
+  const toggleInlineQuestion = (levelIdx, questionId) => {
+    setInlineLevels(prev => {
+      const usedElsewhere = prev.some((l, i) => i !== levelIdx && l.questions.includes(questionId));
+      if (usedElsewhere) return prev;
+      return prev.map((lvl, i) => {
+        if (i !== levelIdx) return lvl;
+        const already = lvl.questions.includes(questionId);
+        return { ...lvl, questions: already ? lvl.questions.filter(q => q !== questionId) : [...lvl.questions, questionId] };
+      });
+    });
+  };
+
+  const filteredInlineQuestions = useMemo(() => {
+    return inlineQuestions.filter(q => {
+      if (inlineQFilter.onlyMine && currentUserId) {
+        const creatorId = q.createdBy?._id || q.createdBy;
+        if (creatorId !== currentUserId) return false;
+      }
+      if (inlineQFilter.category && q.category?._id !== inlineQFilter.category && q.category !== inlineQFilter.category) return false;
+      if (inlineQFilter.subCategory && q.subCategory?._id !== inlineQFilter.subCategory && q.subCategory !== inlineQFilter.subCategory) return false;
+      if (inlineQFilter.subject && q.subject?._id !== inlineQFilter.subject && q.subject !== inlineQFilter.subject) return false;
+      if (inlineQFilter.search && !q.questionText?.toLowerCase().includes(inlineQFilter.search.toLowerCase())) return false;
+      return true;
+    });
+  }, [inlineQuestions, inlineQFilter, currentUserId]);
+
   // Form state
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    instructions: '',
+    instructionTemplate: '',
     category: '',
     subCategory: '',
     subject: '',
     duration: 60,
     totalMarks: 100,
+    passPercentage: 40,
     negativeMarking: 0,
     fee: 0,
-    minAge: '',
-    maxAge: '',
     allowedClasses: [],
     batches: [],
     level: '',
@@ -129,38 +231,90 @@ export default function Exams() {
     fetchData();
   }, []);
 
+  const getExamPhase = (exam, nowMs = Date.now()) => {
+    const startMs = exam.startTime ? new Date(exam.startTime).getTime() : null;
+    let endMs = exam.endTime ? new Date(exam.endTime).getTime() : null;
+    if (!endMs && startMs && exam.duration) {
+      endMs = startMs + Number(exam.duration) * 60000;
+    }
+    if (endMs && endMs < nowMs) return 'past';
+    if (startMs && startMs <= nowMs && (!endMs || endMs >= nowMs)) return 'live';
+    if (startMs && startMs > nowMs) return 'upcoming';
+    return 'unscheduled';
+  };
+
   useEffect(() => {
+    const nowMs = Date.now();
     let filtered = [...exams];
-    
-    // Filter out exams with deleted categories, subcategories, or subjects (unless showing history)
+
+    // Optional toggle: hide exams with deleted category/subject only when showHistory is false
     if (!showHistory) {
       filtered = filtered.filter(exam => {
         const hasValidCategory = exam.category?.name || categories.find(cat => cat._id === exam.category);
         const hasValidSubCategory = !exam.subCategory || exam.subCategory?.name || subCategories.find(sub => sub._id === exam.subCategory);
         const hasValidSubject = exam.subject?.name || subjects.find(subj => subj._id === exam.subject);
-        
         return hasValidCategory && hasValidSubCategory && hasValidSubject;
       });
     }
-    
+
     if (searchTerm) {
+      const term = searchTerm.toLowerCase();
       filtered = filtered.filter(exam =>
-        exam.title?.toLowerCase().includes(searchTerm.toLowerCase())
+        exam.title?.toLowerCase().includes(term)
       );
     }
     if (statusFilter) {
-      filtered = filtered.filter(exam => exam.status === statusFilter);
+      if (statusFilter === 'published') {
+        filtered = filtered.filter(exam => exam.isPublished);
+      } else if (statusFilter === 'draft') {
+        filtered = filtered.filter(exam => !exam.isPublished);
+      } else {
+        filtered = filtered.filter(exam => exam.status === statusFilter);
+      }
+    }
+    if (phaseFilter === 'live') {
+      filtered = filtered.filter(exam => getExamPhase(exam, nowMs) === 'live');
+    } else if (phaseFilter === 'upcoming') {
+      filtered = filtered.filter(exam => getExamPhase(exam, nowMs) === 'upcoming');
+    } else if (phaseFilter === 'published') {
+      filtered = filtered.filter(exam => exam.isPublished);
+    } else if (phaseFilter === 'past') {
+      filtered = filtered.filter(exam => getExamPhase(exam, nowMs) === 'past');
+    } else if (phaseFilter === 'draft') {
+      filtered = filtered.filter(exam => !exam.isPublished);
     }
     if (categoryFilter) {
-      filtered = filtered.filter(exam => exam.category?._id === categoryFilter);
+      filtered = filtered.filter(exam => (exam.category?._id || exam.category) === categoryFilter);
     }
+
+    // Sort: upcoming (soonest first) -> live -> unscheduled (newest first) -> past (most recently ended first)
+    const phasePriority = { upcoming: 0, live: 1, unscheduled: 2, past: 3 };
+    filtered.sort((a, b) => {
+      const pa = getExamPhase(a, nowMs);
+      const pb = getExamPhase(b, nowMs);
+      if (phasePriority[pa] !== phasePriority[pb]) {
+        return phasePriority[pa] - phasePriority[pb];
+      }
+      if (pa === 'upcoming') {
+        return new Date(a.startTime) - new Date(b.startTime);
+      }
+      if (pa === 'live') {
+        return new Date(b.startTime) - new Date(a.startTime);
+      }
+      if (pa === 'past') {
+        return new Date(b.endTime || b.startTime) - new Date(a.endTime || a.startTime);
+      }
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+
     setFilteredExams(filtered);
-  }, [exams, searchTerm, statusFilter, categoryFilter, categories, subCategories, subjects, showHistory]);
+    setCurrentPage(1);
+  }, [exams, searchTerm, statusFilter, phaseFilter, categoryFilter, categories, subCategories, subjects, showHistory]);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [examsData, categoriesData, subCategoriesData, subjectsData, classesData, batchesData, levelsData] = await Promise.all([
+      const [examsData, categoriesData, subCategoriesData, subjectsData, classesData, batchesData, levelsData, instructionsData] = await Promise.all([
         examAPI.getAllExams(),
         categoryAPI.getAllCategories(),
         subCategoryAPI.getAllSubCategories(),
@@ -168,15 +322,29 @@ export default function Exams() {
         classAPI.getAllClasses(),
         batchAPI.getAllBatches(),
         levelAPI.getAllLevels(),
+        instructionAPI.getAllInstructions(),
       ]);
 
-      setExams(examsData || []);
-      setCategories(categoriesData || []);
-      setSubCategories(subCategoriesData || []);
-      setSubjects(subjectsData || []);
+      const rawExams = Array.isArray(examsData) ? examsData : (examsData?.data || examsData?.exams || []);
+      const rawCategories = Array.isArray(categoriesData) ? categoriesData : (categoriesData?.categories || categoriesData?.data || []);
+      const rawSubCategories = Array.isArray(subCategoriesData) ? subCategoriesData : (subCategoriesData?.subCategories || subCategoriesData?.data || subCategoriesData?.subcategories || []);
+      const rawSubjects = Array.isArray(subjectsData) ? subjectsData : (subjectsData?.subjects || subjectsData?.data || []);
+
+      setExams(rawExams);
+      setCategories(rawCategories);
+      setSubCategories(rawSubCategories);
+      setSubjects(rawSubjects);
       setClasses(classesData || []);
       setBatches(batchesData || []);
       setLevels(levelsData || []);
+      setInstructions(instructionsData || []);
+
+      // Debug: Check instructions data
+      console.log('=== INSTRUCTIONS DEBUG ===');
+      console.log('Instructions API Response:', instructionsData);
+      console.log('Instructions State:', instructionsData);
+      console.log('Active Instructions:', instructionsData?.filter?.(inst => inst.isActive) || []);
+      console.log('Instructions Length:', instructionsData?.length || 0);
 
       // Debug: Check the actual time data from database
       if (examsData && examsData.length > 0) {
@@ -206,16 +374,43 @@ export default function Exams() {
   };
 
   const handleAddNew = () => {
+    if (!canCreateExam) {
+      alert('You do not have permission to create exams.');
+      return;
+    }
     setSelectedExam(null);
     setFormData({
-      title: '', description: '', instructions: '', category: '', subCategory: '', subject: '',
-      duration: 60, totalMarks: 100, negativeMarking: 0, fee: 0,
-      minAge: '', maxAge: '', allowedClasses: [], batches: [], level: '', isCommonExam: false,
-      levelsEnabled: false, totalLevels: 1, isMock: false, maxAttempts: 1,
-      showInstantResult: false, fullscreenRequired: true, tabSwitchLimit: 3,
-      cameraRequired: false, microphoneRequired: false,
-      startTime: '', endTime: '',
+      title: '', 
+      description: '', 
+      instructionTemplate: '',
+      category: '', 
+      subCategory: '', 
+      subject: '',
+      duration: 60, 
+      totalMarks: 100, 
+      passPercentage: 40, 
+      negativeMarking: 0, 
+      fee: 0,
+      allowedClasses: [], 
+      batches: [], 
+      level: '', 
+      isCommonExam: false,
+      levelsEnabled: false, 
+      totalLevels: 1, 
+      isMock: false, 
+      maxAttempts: 1,
+      showInstantResult: false, 
+      fullscreenRequired: true, 
+      tabSwitchLimit: 3,
+      cameraRequired: false, 
+      microphoneRequired: false,
+      startTime: '', 
+      endTime: '',
     });
+    setInlineLevels([]);
+    setOriginalLevelIds([]);
+    setExpandedLevelIdx(null);
+    setInlineQFilter({ category: '', subCategory: '', subject: '', search: '' });
     setShowCreateModal(true);
   };
 
@@ -227,17 +422,18 @@ export default function Exams() {
     return localISOString.slice(0, 16);
   };
 
-  const handleEdit = (exam) => {
+  const handleEdit = async (exam) => {
     setSelectedExam(exam);
     setFormData({
       title: exam.title || '',
       description: exam.description || '',
-      instructions: exam.instructions || '',
+      instructionTemplate: exam.instructionTemplate?._id || '',
       category: exam.category?._id || '',
       subCategory: exam.subCategory?._id || '',
       subject: exam.subject?._id || '',
       duration: exam.duration || 60,
       totalMarks: exam.totalMarks || 100,
+      passPercentage: exam.passPercentage || 40,
       negativeMarking: exam.negativeMarking || 0,
       fee: exam.fee || 0,
       levelsEnabled: exam.levelsEnabled || false,
@@ -252,6 +448,26 @@ export default function Exams() {
       startTime: convertToLocalDateTime(exam.startTime),
       endTime: convertToLocalDateTime(exam.endTime),
     });
+    setExpandedLevelIdx(null);
+    setInlineQFilter({ category: '', subCategory: '', subject: '', search: '' });
+    if (inlineQuestions.length === 0) fetchInlineQuestions();
+    try {
+      const lvls = await examLevelAPI.getLevelsByExam(exam._id);
+      const list = Array.isArray(lvls) ? lvls : lvls?.levels || [];
+      const mapped = list.map((l, idx) => ({
+        _id: l._id,
+        name: l.name || `Level ${idx + 1}`,
+        order: l.order || idx + 1,
+        passPercentage: l.passPercentage ?? 50,
+        questions: (l.questions || []).map(q => (typeof q === 'string' ? q : q._id)),
+      }));
+      setInlineLevels(mapped);
+      setOriginalLevelIds(mapped.map(l => l._id));
+    } catch (err) {
+      console.error('Failed to load exam levels for edit:', err);
+      setInlineLevels([]);
+      setOriginalLevelIds([]);
+    }
     setShowEditModal(true);
   };
 
@@ -280,6 +496,10 @@ export default function Exams() {
   };
 
   const handleDelete = async (examId) => {
+    if (!canDeleteExam) {
+      alert('You do not have permission to delete exams.');
+      return;
+    }
     if (!confirm('Delete this exam?')) return;
     try {
       await examAPI.deleteExam(examId);
@@ -292,6 +512,10 @@ export default function Exams() {
   };
 
   const togglePublish = async (exam) => {
+    if (!canPublishExam) {
+      alert('You do not have permission to publish or unpublish exams.');
+      return;
+    }
     const action = exam.isPublished ? 'unpublish' : 'publish';
     if (!confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} this exam?`)) return;
 
@@ -318,15 +542,20 @@ export default function Exams() {
 
   const handleSubmitCreate = async (e) => {
     e.preventDefault();
+    
+    console.log('=== EXAM CREATE DEBUG ===');
+    console.log('Form Data Before Submit:', formData);
+    console.log('Instruction Template Selected:', formData.instructionTemplate);
+    
     try {
       // Prepare data with properly formatted times
       const dataToSend = {
         ...formData,
+        levelsEnabled: inlineLevels.length > 0 ? true : formData.levelsEnabled,
+        totalLevels: inlineLevels.length > 0 ? inlineLevels.length : formData.totalLevels,
         startTime: formData.startTime ? new Date(formData.startTime).toISOString() : undefined,
         endTime: formData.endTime ? new Date(formData.endTime).toISOString() : undefined,
         // Convert empty strings to undefined for optional fields
-        minAge: formData.minAge ? parseInt(formData.minAge) : undefined,
-        maxAge: formData.maxAge ? parseInt(formData.maxAge) : undefined,
         level: formData.level || undefined,
       };
 
@@ -346,9 +575,36 @@ export default function Exams() {
         dataToSend[key] === undefined && delete dataToSend[key]
       );
 
-      console.log('Creating exam with data:', dataToSend);
-      await examAPI.createExam(dataToSend);
-      alert('Exam created!');
+      console.log('Final dataToSend:', dataToSend);
+      console.log('InstructionTemplate in dataToSend:', dataToSend.instructionTemplate);
+      
+      const createdExam = await examAPI.createExam(dataToSend);
+      const newExamId = createdExam?._id || createdExam?.exam?._id || createdExam?.data?._id;
+
+      // If there are inline levels, create them and assign questions
+      if (newExamId && inlineLevels.length > 0) {
+        for (const lvl of inlineLevels) {
+          try {
+            const createdLevel = await examLevelAPI.createLevel({
+              exam: newExamId,
+              name: lvl.name,
+              order: lvl.order,
+              passPercentage: lvl.passPercentage,
+            });
+            const levelId = createdLevel?._id || createdLevel?.level?._id;
+            if (levelId && lvl.questions.length > 0) {
+              await examLevelAPI.assignQuestions({ levelId, questions: lvl.questions });
+            }
+          } catch (lvlErr) {
+            console.error('Error creating inline level:', lvlErr);
+          }
+        }
+      }
+
+      setInlineLevels([]);
+      setExpandedLevelIdx(null);
+      setInlineQFilter({ category: '', subCategory: '', subject: '', search: '' });
+      alert('Exam created' + (inlineLevels.length > 0 ? ' with ' + inlineLevels.length + ' level(s)!' : '!'));
       setShowCreateModal(false);
       fetchData();
     } catch (error) {
@@ -359,10 +615,16 @@ export default function Exams() {
 
   const handleSubmitEdit = async (e) => {
     e.preventDefault();
+    
+    console.log('=== EXAM EDIT DEBUG ===');
+    console.log('Form Data Before Edit:', formData);
+    
     try {
       // Prepare data with properly formatted times
       const dataToSend = {
         ...formData,
+        levelsEnabled: inlineLevels.length > 0 ? true : formData.levelsEnabled,
+        totalLevels: inlineLevels.length > 0 ? inlineLevels.length : formData.totalLevels,
         startTime: formData.startTime ? new Date(formData.startTime).toISOString() : undefined,
         endTime: formData.endTime ? new Date(formData.endTime).toISOString() : undefined,
       };
@@ -372,7 +634,51 @@ export default function Exams() {
         dataToSend[key] === undefined && delete dataToSend[key]
       );
 
+      console.log('Final dataToSend for edit:', dataToSend);
+
       await examAPI.updateExam(selectedExam._id, dataToSend);
+
+      // Sync levels: delete removed levels, update existing, create new
+      const currentIds = inlineLevels.filter(l => l._id).map(l => l._id);
+      const removedIds = originalLevelIds.filter(id => !currentIds.includes(id));
+      for (const delId of removedIds) {
+        try {
+          await examLevelAPI.deleteLevel(delId);
+        } catch (err) {
+          console.error('Error deleting removed level:', err);
+        }
+      }
+
+      for (let i = 0; i < inlineLevels.length; i++) {
+        const lvl = inlineLevels[i];
+        try {
+          let levelId = lvl._id;
+          if (levelId) {
+            await examLevelAPI.updateLevel(levelId, {
+              name: lvl.name,
+              order: lvl.order || i + 1,
+              passPercentage: lvl.passPercentage,
+            });
+          } else {
+            const createdLevel = await examLevelAPI.createLevel({
+              exam: selectedExam._id,
+              name: lvl.name,
+              order: lvl.order || i + 1,
+              passPercentage: lvl.passPercentage,
+            });
+            levelId = createdLevel?._id || createdLevel?.level?._id;
+          }
+          if (levelId) {
+            await examLevelAPI.assignQuestions({ levelId, questions: lvl.questions || [] });
+          }
+        } catch (lvlErr) {
+          console.error('Error syncing level in edit:', lvlErr);
+        }
+      }
+
+      setInlineLevels([]);
+      setOriginalLevelIds([]);
+      setExpandedLevelIdx(null);
       alert('Exam updated!');
       setShowEditModal(false);
       fetchData();
@@ -550,6 +856,20 @@ export default function Exams() {
     return <div className="exams-page"><div className="loading-state">Loading exams...</div></div>;
   }
 
+  if (!canViewExams) {
+    return (
+      <div className="exams-page">
+        <div className="p-8 text-center bg-white rounded-lg border border-gray-200 shadow-sm mt-6">
+          <div className="w-12 h-12 mx-auto mb-3 text-red-500 bg-red-100 rounded-full flex items-center justify-center font-bold text-xl">🔒</div>
+          <h2 className="text-xl font-bold text-gray-800 mb-2">Access Restricted</h2>
+          <p className="text-gray-600 max-w-md mx-auto">
+            Super Admin has disabled your permission to view the Exams Catalog. Please contact your administrator if you need access.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="exams-page">
       {/* Header */}
@@ -559,12 +879,16 @@ export default function Exams() {
           <p className="page-description">Create and manage exams with levels</p>
         </div>
         <div className="header-actions">
-          <Button onClick={handleAddNew} className="btn-primary">
-            <Plus size={18} /> Create Exam
-          </Button>
-          <Button onClick={() => navigate('/admin/exam-levels')} variant="outline" className="btn-outline">
-            <Settings size={18} /> Manage All Levels
-          </Button>
+          {canCreateExam && (
+            <Button onClick={handleAddNew} className="btn-primary">
+              <Plus size={18} /> Create Exam
+            </Button>
+          )}
+          {canManageLevels && (
+            <Button onClick={() => navigate('/admin/exam-levels')} variant="outline" className="btn-outline">
+              <Settings size={18} /> Manage All Levels
+            </Button>
+          )}
         </div>
       </div>
 
@@ -627,9 +951,34 @@ export default function Exams() {
                 className={showHistory ? "bg-orange-600 hover:bg-orange-700 text-white" : ""}
                 style={{ whiteSpace: 'nowrap' }}
               >
-                {showHistory ? '👁️ Showing All' : '📜 See History'}
+                {showHistory ? '👁️ Showing All' : '🔍 Valid Category Only'}
               </Button>
             </div>
+          </div>
+
+          {/* Lifecycle Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-gray-100">
+            {[
+              { id: 'all', label: `All Exams (${exams.length})` },
+              { id: 'upcoming', label: 'Upcoming (Starting Soon)' },
+              { id: 'live', label: 'Live (Running Now)' },
+              { id: 'published', label: 'Published' },
+              { id: 'past', label: 'Past (Ended)' },
+              { id: 'draft', label: 'Draft' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPhaseFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  phaseFilter === tab.id
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -643,7 +992,9 @@ export default function Exams() {
                 <tr>
                   <th>Title</th>
                   <th>Duration</th>
+                  <th>Pass %</th>
                   <th>Levels</th>
+                  <th>Instruction Template</th>
                   <th>Status</th>
                   <th>Scheduled</th>
                   <th>Actions</th>
@@ -652,10 +1003,12 @@ export default function Exams() {
               <tbody>
                 {filteredExams.length === 0 ? (
                   <tr className="empty-row">
-                    <td colSpan="6">No exams found. Create your first exam!</td>
+                    <td colSpan="8">No exams found. Create your first exam!</td>
                   </tr>
                 ) : (
-                  filteredExams.map(exam => (
+                  filteredExams
+                    .slice((currentPage - 1) * EXAMS_PER_PAGE, currentPage * EXAMS_PER_PAGE)
+                    .map(exam => (
                     <tr key={exam._id}>
                       <td>
                         <div className="exam-title-cell">
@@ -665,6 +1018,11 @@ export default function Exams() {
                       </td>
                       <td>{exam.duration} min</td>
                       <td>
+                        <span className="text-sm font-medium text-green-600">
+                          {exam.passPercentage || 40}%
+                        </span>
+                      </td>
+                      <td>
                         {exam.levelsEnabled ? (
                           <Badge variant="outline" className="text-blue-600 bg-blue-50">
                             {exam.actualLevels || 0}/{exam.totalLevels} Level{exam.totalLevels > 1 ? 's' : ''}
@@ -673,8 +1031,27 @@ export default function Exams() {
                           <Badge variant="secondary">Single</Badge>
                         )}
                       </td>
+                      <td>
+                        {console.log('Exam instructionTemplate:', exam.instructionTemplate)}
+                        {exam.instructionTemplate ? (
+                          <Badge variant="outline" className="text-purple-600 bg-purple-50">
+                            📋 {exam.instructionTemplate.title || 'Template'}
+                          </Badge>
+                        ) : (
+                          <span className="text-gray-400 text-sm">No Template</span>
+                        )}
+                      </td>
                       <td><Badge>{exam.isPublished ? 'Published' : 'Draft'}</Badge></td>
-                      <td className="text-sm">{formatDateTime(exam.startTime)}</td>
+                      <td className="text-sm">
+                        <div>{formatDateTime(exam.startTime)}</div>
+                        {(() => {
+                          const ph = getExamPhase(exam);
+                          if (ph === 'live') return <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-green-100 text-green-700">Live Now</span>;
+                          if (ph === 'upcoming') return <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-blue-100 text-blue-700">Upcoming</span>;
+                          if (ph === 'past') return <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 text-gray-600">Ended</span>;
+                          return null;
+                        })()}
+                      </td>
                       <td>
                         <div className="action-buttons">
                           {/* See Details Button */}
@@ -689,74 +1066,74 @@ export default function Exams() {
                             <span className="text-xs">Details</span>
                           </Button>
 
+                          {/* Edit Button */}
+                          {canCreateExam && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleEdit(exam)}
+                              title="Edit Exam, Levels & Questions"
+                              className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
+                            >
+                              <Edit size={14} />
+                              <span className="text-xs">Edit</span>
+                            </Button>
+                          )}
+
                           {/* Schedule Button */}
-                          <Button size="sm" variant="ghost" onClick={() => handleSchedule(exam)} title="Schedule" className="flex items-center gap-1">
-                            <Calendar size={14} />
-                            <span className="text-xs">Schedule</span>
-                          </Button>
-
-                          {/* Level Enable/Disable Toggle */}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => toggleLevels(exam)}
-                            title={exam.levelsEnabled ? 'Disable Levels' : 'Enable Levels'}
-                            className={`flex items-center gap-1 ${exam.levelsEnabled ? 'text-blue-600' : 'text-gray-600'}`}
-                          >
-                            <Settings size={14} />
-                            <span className="text-xs">{exam.levelsEnabled ? 'Levels On' : 'Levels Off'}</span>
-                          </Button>
-
-                          {/* Manage Levels (only when levels enabled) */}
-                          {exam.levelsEnabled && (
-                            <Button size="sm" variant="outline" onClick={() => navigate(`/admin/exam-levels?examId=${exam._id}`)} title="Manage Levels" className="flex items-center gap-1">
-                              <Eye size={14} className="text-indigo-600" />
-                              <span className="text-xs">Manage</span>
+                          {canCreateExam && (
+                            <Button size="sm" variant="ghost" onClick={() => handleSchedule(exam)} title="Schedule" className="flex items-center gap-1">
+                              <Calendar size={14} />
+                              <span className="text-xs">Schedule</span>
                             </Button>
                           )}
 
                           {/* Publish/Unpublish Button */}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => togglePublish(exam)}
-                            title={
-                              exam.isPublished
-                                ? 'Unpublish'
+                          {canPublishExam && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => togglePublish(exam)}
+                              title={
+                                exam.isPublished
+                                  ? 'Unpublish'
+                                  : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
+                                    ? 'Cannot publish - Missing levels'
+                                    : 'Publish'
+                              }
+                              className={`flex items-center gap-1 ${exam.isPublished
+                                ? 'text-yellow-600'
                                 : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
-                                  ? 'Cannot publish - Missing levels'
-                                  : 'Publish'
-                            }
-                            className={`flex items-center gap-1 ${exam.isPublished
-                              ? 'text-yellow-600'
-                              : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels)
-                                ? 'text-orange-600'
-                                : 'text-green-600'
-                              }`}
-                          >
-                            {exam.isPublished ? (
-                              <>
-                                <XCircle size={14} />
-                                <span className="text-xs">Unpublish</span>
-                              </>
-                            ) : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels) ? (
-                              <>
-                                <Clock size={14} />
-                                <span className="text-xs">Pending</span>
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle size={14} />
-                                <span className="text-xs">Publish</span>
-                              </>
-                            )}
-                          </Button>
+                                  ? 'text-orange-600'
+                                  : 'text-green-600'
+                                }`}
+                            >
+                              {exam.isPublished ? (
+                                <>
+                                  <XCircle size={14} />
+                                  <span className="text-xs">Unpublish</span>
+                                </>
+                              ) : exam.levelsEnabled && (!exam.actualLevels || exam.actualLevels < exam.totalLevels) ? (
+                                <>
+                                  <Clock size={14} />
+                                  <span className="text-xs">Pending</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle size={14} />
+                                  <span className="text-xs">Publish</span>
+                                </>
+                              )}
+                            </Button>
+                          )}
 
                           {/* Delete Button */}
-                          <Button size="sm" variant="ghost" onClick={() => handleDelete(exam._id)} title="Delete" className="flex items-center gap-1 text-red-600">
-                            <Trash2 size={14} />
-                            <span className="text-xs">Delete</span>
-                          </Button>
+                          {canDeleteExam && (
+                            <Button size="sm" variant="ghost" onClick={() => handleDelete(exam._id)} title="Delete" className="flex items-center gap-1 text-red-600">
+                              <Trash2 size={14} />
+                              <span className="text-xs">Delete</span>
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -765,77 +1142,74 @@ export default function Exams() {
               </tbody>
             </table>
           </div>
+
+          {filteredExams.length > EXAMS_PER_PAGE && (
+            <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 text-sm">
+              <span className="text-gray-500">
+                Showing {(currentPage - 1) * EXAMS_PER_PAGE + 1}–{Math.min(currentPage * EXAMS_PER_PAGE, filteredExams.length)} of {filteredExams.length} exams
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <span className="px-2 font-medium text-gray-700">
+                  Page {currentPage} of {Math.ceil(filteredExams.length / EXAMS_PER_PAGE)}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={currentPage >= Math.ceil(filteredExams.length / EXAMS_PER_PAGE)}
+                  onClick={() => setCurrentPage((p) => Math.min(Math.ceil(filteredExams.length / EXAMS_PER_PAGE), p + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       {/* Create Modal */}
       {showCreateModal && (
         <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-content" style={{ maxWidth: '900px', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header" style={{ position: 'sticky', top: 0, backgroundColor: 'white', zIndex: 10, borderBottom: '1px solid #e5e7eb' }}>
-              <h2 className="modal-title">Create New Exam</h2>
+          <div className="modal-content" style={{ maxWidth: '940px', maxHeight: '92vh', overflowY: 'auto', background: '#f8fafc', borderRadius: '16px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ position: 'sticky', top: 0, backgroundColor: 'white', zIndex: 10, borderBottom: '1px solid #e5e7eb', padding: '18px 24px', borderTopLeftRadius: '16px', borderTopRightRadius: '16px' }}>
+              <div>
+                <h2 className="modal-title" style={{ margin: 0, fontSize: '20px', fontWeight: '700', color: '#111827' }}>Create New Exam</h2>
+                <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#6b7280' }}>Fill in exam details, eligibility, levels, and questions in one place</p>
+              </div>
               <button onClick={() => setShowCreateModal(false)} className="modal-close">×</button>
             </div>
             <form onSubmit={handleSubmitCreate} className="modal-body" style={{ padding: '24px' }}>
-              {/* Basic Information Section */}
-              <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  📝 Basic Information
+              {/* 1. Basic Information */}
+              <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e1b4b', marginBottom: '16px', paddingBottom: '10px', borderBottom: '2px solid #e0e7ff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>📝</span> 1. Basic Information
                 </h3>
-                <div className="form-grid">
-                  <div className="col-span-2 form-group">
-                    <label className="form-label">Title *</label>
-                    <input type="text" name="title" value={formData.title} onChange={handleFormChange} className="form-input" required placeholder="Enter exam title" />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Exam Title *</label>
+                    <input type="text" name="title" value={formData.title} onChange={handleFormChange} className="form-input" required placeholder="e.g., Abacus Level 1 Final Test" />
                   </div>
-                  <div className="col-span-2 form-group">
+                  <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label">Description</label>
-                    <textarea name="description" value={formData.description} onChange={handleFormChange} className="form-input" rows="3" placeholder="Brief description of the exam" />
+                    <textarea name="description" value={formData.description} onChange={handleFormChange} className="form-input" rows="2" placeholder="Brief description of the exam" />
                   </div>
                 </div>
               </div>
 
-              {/* Exam Instructions Section */}
-              <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  📋 Exam Instructions
+              {/* 2. Category, Subject & Template */}
+              <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e1b4b', marginBottom: '16px', paddingBottom: '10px', borderBottom: '2px solid #e0e7ff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>📚</span> 2. Category &amp; Subject
                 </h3>
-                <div className="form-group">
-                  <label className="form-label" style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px', display: 'block' }}>
-                    Instructions for Students
-                  </label>
-                  <RichTextEditor
-                    value={formData.instructions}
-                    onChange={(value) => setFormData({ ...formData, instructions: value })}
-                    placeholder="Enter detailed exam instructions here...
-
-Example:
-General Instructions:
-• Please read all instructions carefully before starting
-• Total duration: [X] minutes
-• Total marks: [X]
-
-Personal Belongings:
-• Calculators are allowed
-• Mobile phones must be switched off
-
-Examination Rules:
-• Do not leave the examination hall without permission
-• Maintain silence during the exam"
-                    minHeight="300px"
-                  />
-                  <p className="text-xs text-gray-500 mt-2" style={{ fontStyle: 'italic' }}>
-                    💡 Use the toolbar above to format text (bold, italic, lists, colors, etc.). These instructions will be displayed to students before they start the exam.
-                  </p>
-                </div>
-              </div>
-
-              {/* Category & Subject Section */}
-              <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  📚 Category & Subject
-                </h3>
-                <div className="form-grid">
-                  <div className="form-group">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                  <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label">Category *</label>
                     <select name="category" value={formData.category} onChange={handleFormChange} className="form-input" required>
                       <option value="">Select Category</option>
@@ -843,207 +1217,388 @@ Examination Rules:
                     </select>
                   </div>
                   {!formData.isCommonExam && (
-                    <div className="form-group">
+                    <div className="form-group" style={{ margin: 0 }}>
                       <label className="form-label">Sub-Category</label>
                       <select name="subCategory" value={formData.subCategory} onChange={handleFormChange} className="form-input">
                         <option value="">Select Sub-Category</option>
-                        {subCategories.map(sub => (<option key={sub._id} value={sub._id}>{sub.name}</option>))}
+                        {(Array.isArray(subCategories) ? subCategories : [])
+                          .filter(sub => !formData.category || (sub.category?._id || sub.category) === formData.category)
+                          .map(sub => (
+                            <option key={sub._id} value={sub._id}>{sub.name}</option>
+                          ))}
                       </select>
                     </div>
                   )}
-                  <div className="form-group">
+                  <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label">Subject *</label>
                     <select name="subject" value={formData.subject} onChange={handleFormChange} className="form-input" required>
                       <option value="">Select Subject</option>
-                      {subjects.map(subj => (<option key={subj._id} value={subj._id}>{subj.name}</option>))}
+                      {(Array.isArray(subjects) ? subjects : [])
+                        .filter(subj => !formData.category || (subj.category?._id || subj.category) === formData.category)
+                        .map(subj => (
+                          <option key={subj._id} value={subj._id}>{subj.name}</option>
+                        ))}
                     </select>
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Instruction Template</label>
+                    <select name="instructionTemplate" value={formData.instructionTemplate} onChange={handleFormChange} className="form-input">
+                      <option value="">Select Instruction Template</option>
+                      {instructions && instructions.length > 0 && instructions.filter(inst => inst.isActive).map(inst => (
+                        <option key={inst._id} value={inst._id}>{inst.title}</option>
+                      ))}
+                    </select>
+                    {(!instructions || instructions.length === 0 || instructions.filter(inst => inst.isActive).length === 0) && (
+                      <small style={{ color: '#dc2626', display: 'block', marginTop: '4px', fontSize: '12px' }}>
+                        No active instruction templates available.
+                      </small>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Exam Configuration Section */}
-              <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  ⚙️ Exam Configuration
+              {/* 3. Exam Configuration */}
+              <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e1b4b', marginBottom: '16px', paddingBottom: '10px', borderBottom: '2px solid #e0e7ff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>⚙️</span> 3. Exam Configuration
                 </h3>
-                <div className="form-grid">
-                  <div className="form-group">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px' }}>
+                  <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label">Duration (min) *</label>
                     <input type="number" name="duration" value={formData.duration} onChange={handleFormChange} className="form-input" min="1" required />
                   </div>
-                  <div className="form-group">
+                  <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label">Total Marks</label>
                     <input type="number" name="totalMarks" value={formData.totalMarks} onChange={handleFormChange} className="form-input" min="0" />
                   </div>
-                  <div className="form-group">
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Pass Percentage (%)</label>
+                    <input type="number" name="passPercentage" value={formData.passPercentage} onChange={handleFormChange} className="form-input" min="0" max="100" />
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label">Negative Marking</label>
                     <input type="number" name="negativeMarking" value={formData.negativeMarking} onChange={handleFormChange} className="form-input" min="0" step="0.25" />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Fee</label>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Fee (₹)</label>
                     <input type="number" name="fee" value={formData.fee} onChange={handleFormChange} className="form-input" min="0" />
                   </div>
                 </div>
               </div>
 
-              {/* Eligibility Section */}
-              <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  👥 Eligibility Criteria
+              {/* 4. Eligibility & Access */}
+              <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e1b4b', marginBottom: '16px', paddingBottom: '10px', borderBottom: '2px solid #e0e7ff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>👥</span> 4. Eligibility &amp; Access
                 </h3>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label className="form-label">Min Age</label>
-                    <input type="number" name="minAge" value={formData.minAge} onChange={handleFormChange} className="form-input" min="1" max="100" placeholder="e.g., 12" />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Max Age</label>
-                    <input type="number" name="maxAge" value={formData.maxAge} onChange={handleFormChange} className="form-input" min="1" max="100" placeholder="e.g., 18" />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Level</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '16px' }}>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Default Level</label>
                     <select name="level" value={formData.level} onChange={handleFormChange} className="form-input">
                       <option value="">Select Level</option>
                       {levels.map(lvl => (<option key={lvl._id} value={lvl._id}>{lvl.name}</option>))}
                     </select>
                   </div>
-                  <div className="form-group">
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="isCommonExam" checked={formData.isCommonExam} onChange={handleFormChange} />
-                      <span>Common Exam (Visible to All)</span>
-                    </label>
-                  </div>
-                  
-                  {!formData.isCommonExam && (
-                    <>
-                      <div className="col-span-2 form-group">
-                        <label className="form-label">Allowed Classes (Select Multiple)</label>
-                        <div className="grid grid-cols-3 gap-2 mt-2">
-                          {classes.map(cls => (
-                            <label key={cls._id} className="flex items-center space-x-2 cursor-pointer">
+                </div>
+
+                <div style={{ marginBottom: '16px' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '8px 14px', borderRadius: '8px', border: '1px solid #c7d2fe', background: formData.isCommonExam ? '#eef2ff' : '#f9fafb', fontSize: '14px', fontWeight: '500', color: '#1f2937' }}>
+                    <input
+                      type="checkbox"
+                      name="isCommonExam"
+                      checked={formData.isCommonExam}
+                      onChange={handleFormChange}
+                      style={{ width: '16px', height: '16px', accentColor: '#6366f1', margin: 0, flexShrink: 0 }}
+                    />
+                    <span>Common Exam (Visible to All Students)</span>
+                  </label>
+                </div>
+
+                {!formData.isCommonExam && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
+                    <div>
+                      <label className="form-label" style={{ display: 'block', marginBottom: '8px' }}>Allowed Classes (Select Multiple)</label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {classes.map(cls => {
+                          const checked = formData.allowedClasses.includes(cls._id);
+                          return (
+                            <label
+                              key={cls._id}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
+                                padding: '6px 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '500',
+                                border: checked ? '1px solid #6366f1' : '1px solid #d1d5db',
+                                background: checked ? '#eef2ff' : '#ffffff',
+                                color: checked ? '#4338ca' : '#374151',
+                              }}
+                            >
                               <input
                                 type="checkbox"
-                                checked={formData.allowedClasses.includes(cls._id)}
+                                checked={checked}
                                 onChange={(e) => {
                                   const newClasses = e.target.checked
                                     ? [...formData.allowedClasses, cls._id]
                                     : formData.allowedClasses.filter(id => id !== cls._id);
                                   setFormData({ ...formData, allowedClasses: newClasses });
                                 }}
-                                className="rounded"
+                                style={{ width: '15px', height: '15px', accentColor: '#6366f1', margin: 0, flexShrink: 0 }}
                               />
-                              <span className="text-sm">{cls.name}</span>
+                              <span>{cls.name}</span>
                             </label>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
-                      
-                      <div className="col-span-2 form-group">
-                        <label className="form-label">Batches (Select Multiple)</label>
-                        <div className="grid grid-cols-2 gap-2 mt-2">
-                          {batches.map(batch => (
-                            <label key={batch._id} className="flex items-center space-x-2 cursor-pointer">
+                    </div>
+
+                    <div>
+                      <label className="form-label" style={{ display: 'block', marginBottom: '8px' }}>Batches (Select Multiple)</label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {batches.map(batch => {
+                          const checked = formData.batches.includes(batch._id);
+                          return (
+                            <label
+                              key={batch._id}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
+                                padding: '6px 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '500',
+                                border: checked ? '1px solid #6366f1' : '1px solid #d1d5db',
+                                background: checked ? '#eef2ff' : '#ffffff',
+                                color: checked ? '#4338ca' : '#374151',
+                              }}
+                            >
                               <input
                                 type="checkbox"
-                                checked={formData.batches.includes(batch._id)}
+                                checked={checked}
                                 onChange={(e) => {
                                   const newBatches = e.target.checked
                                     ? [...formData.batches, batch._id]
                                     : formData.batches.filter(id => id !== batch._id);
                                   setFormData({ ...formData, batches: newBatches });
                                 }}
-                                className="rounded"
+                                style={{ width: '15px', height: '15px', accentColor: '#6366f1', margin: 0, flexShrink: 0 }}
                               />
-                              <span className="text-sm">{batch.name}</span>
+                              <span>{batch.name}</span>
                             </label>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
-                    </>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 5. Scheduling & Proctoring */}
+              <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1e1b4b', marginBottom: '16px', paddingBottom: '10px', borderBottom: '2px solid #e0e7ff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>📅</span> 5. Scheduling &amp; Proctoring Settings
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '16px' }}>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Portal Start Time</label>
+                    <input type="datetime-local" name="startTime" value={formData.startTime} onChange={handleFormChange} className="form-input" />
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Portal End Time</label>
+                    <input type="datetime-local" name="endTime" value={formData.endTime} onChange={handleFormChange} className="form-input" />
+                  </div>
+                  {!formData.isMock && (
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label">Allowed Attempts</label>
+                      <input type="number" name="maxAttempts" value={formData.maxAttempts} onChange={handleFormChange} className="form-input" min="1" placeholder="1" />
+                    </div>
                   )}
                 </div>
-              </div>
-
-              {/* Scheduling Section */}
-              <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  📅 Scheduling
-                </h3>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label className="form-label">Portal Start Time</label>
-                    <input
-                      type="datetime-local"
-                      name="startTime"
-                      value={formData.startTime}
-                      onChange={handleFormChange}
-                      className="form-input"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Portal End Time</label>
-                    <input
-                      type="datetime-local"
-                      name="endTime"
-                      value={formData.endTime}
-                      onChange={handleFormChange}
-                      className="form-input"
-                    />
-                  </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                  {[
+                    { name: 'isMock', label: 'Mock Test' },
+                    { name: 'fullscreenRequired', label: '🖥️ Fullscreen Required' },
+                    { name: 'cameraRequired', label: '📷 Camera Required' },
+                    { name: 'microphoneRequired', label: '🎤 Microphone Required' },
+                  ].map(opt => (
+                    <label
+                      key={opt.name}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
+                        padding: '8px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: '500',
+                        border: formData[opt.name] ? '1px solid #6366f1' : '1px solid #d1d5db',
+                        background: formData[opt.name] ? '#eef2ff' : '#f9fafb',
+                        color: formData[opt.name] ? '#4338ca' : '#374151',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        name={opt.name}
+                        checked={formData[opt.name]}
+                        onChange={handleFormChange}
+                        style={{ width: '15px', height: '15px', accentColor: '#6366f1', margin: 0, flexShrink: 0 }}
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
                 </div>
               </div>
 
-              {/* Advanced Settings Section */}
-              <div style={{ marginBottom: '24px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#374151', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #8b5cf6' }}>
-                  🔧 Advanced Settings
-                </h3>
-                <div className="col-span-2 form-group">
-                  <div className="checkbox-group">
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="levelsEnabled" checked={formData.levelsEnabled} onChange={handleFormChange} />
-                      <span>Enable Levels</span>
-                    </label>
-                    {formData.levelsEnabled && (
-                      <input type="number" name="totalLevels" value={formData.totalLevels} onChange={handleFormChange} className="w-24 form-input" min="1" placeholder="# Levels" />
-                    )}
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="isMock" checked={formData.isMock} onChange={handleFormChange} />
-                      <span>Mock Test</span>
-                    </label>
-                    {!formData.isMock && (
-                      <div className="flex items-center gap-2">
-                        <label className="text-sm">Allowed Attempts:</label>
+              {/* ⭐ 6. Inline Level Builder — always visible in Create Exam */}
+              {(
+                <div style={{ marginBottom: '24px', border: '2px solid #6366f1', borderRadius: '12px', padding: '20px', background: '#f5f3ff' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#4338ca', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                      🏆 Create Levels &amp; Add Questions
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={addInlineLevel}
+                      style={{ background: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px' }}
+                    >
+                      + Add Level
+                    </button>
+                  </div>
+
+                  {inlineLevels.length === 0 && (
+                    <div style={{ textAlign: 'center', color: '#6b7280', padding: '20px 0', fontSize: '14px' }}>
+                      No levels yet. Click <strong>+ Add Level</strong> to create Level 1, Level 2, etc.
+                    </div>
+                  )}
+
+                  {inlineLevels.map((lvl, idx) => (
+                    <div key={idx} style={{ background: 'white', border: '1px solid #c7d2fe', borderRadius: '10px', marginBottom: '12px', overflow: 'hidden' }}>
+                      {/* Level Header */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: '#ede9fe', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: '700', color: '#4338ca', minWidth: '70px' }}>Level {idx + 1}</span>
+                        <input
+                          type="text"
+                          value={lvl.name}
+                          onChange={(e) => updateInlineLevel(idx, 'name', e.target.value)}
+                          placeholder="Level name"
+                          style={{ flex: 1, border: '1px solid #c7d2fe', borderRadius: '6px', padding: '6px 10px', fontSize: '14px', minWidth: '120px' }}
+                        />
                         <input
                           type="number"
-                          name="maxAttempts"
-                          value={formData.maxAttempts}
-                          onChange={handleFormChange}
-                          className="w-20 form-input"
-                          min="1"
-                          placeholder="1"
+                          value={lvl.passPercentage}
+                          onChange={(e) => updateInlineLevel(idx, 'passPercentage', parseInt(e.target.value) || 0)}
+                          min="0" max="100"
+                          title="Pass Percentage"
+                          style={{ width: '70px', border: '1px solid #c7d2fe', borderRadius: '6px', padding: '6px 8px', fontSize: '14px' }}
                         />
+                        <span style={{ fontSize: '12px', color: '#6b7280' }}>% pass</span>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedLevelIdx(expandedLevelIdx === idx ? null : idx)}
+                          style={{ background: '#4f46e5', color: 'white', border: 'none', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer', fontSize: '13px', whiteSpace: 'nowrap' }}
+                        >
+                          {expandedLevelIdx === idx ? '▲ Hide Questions' : `▼ Questions (${lvl.questions.length})`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeInlineLevel(idx)}
+                          style={{ background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer', fontSize: '14px' }}
+                          title="Remove Level"
+                        >
+                          ✕
+                        </button>
                       </div>
-                    )}
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="fullscreenRequired" checked={formData.fullscreenRequired} onChange={handleFormChange} />
-                      <span>Fullscreen</span>
-                    </label>
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="cameraRequired" checked={formData.cameraRequired} onChange={handleFormChange} />
-                      <span>📷 Camera Required</span>
-                    </label>
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="microphoneRequired" checked={formData.microphoneRequired} onChange={handleFormChange} />
-                      <span>🎤 Microphone Required</span>
-                    </label>
-                  </div>
+
+                      {/* Question Picker for this level */}
+                      {expandedLevelIdx === idx && (
+                        <div style={{ padding: '16px' }}>
+                          {/* Filters */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '8px', marginBottom: '12px' }}>
+                            <input
+                              type="text"
+                              placeholder="🔍 Search questions..."
+                              value={inlineQFilter.search}
+                              onChange={(e) => setInlineQFilter(f => ({ ...f, search: e.target.value }))}
+                              style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 10px', fontSize: '13px' }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setInlineQFilter(f => ({ ...f, onlyMine: !f.onlyMine }))}
+                              style={{
+                                border: inlineQFilter.onlyMine ? '1px solid #4f46e5' : '1px solid #d1d5db',
+                                background: inlineQFilter.onlyMine ? '#4f46e5' : '#ffffff',
+                                color: inlineQFilter.onlyMine ? '#ffffff' : '#374151',
+                                borderRadius: '6px',
+                                padding: '6px 10px',
+                                fontSize: '13px',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {inlineQFilter.onlyMine ? '✓ My Questions Only' : 'My Questions'}
+                            </button>
+                            <select
+                              value={inlineQFilter.category}
+                              onChange={(e) => setInlineQFilter(f => ({ ...f, category: e.target.value, subCategory: '', subject: '' }))}
+                              style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 8px', fontSize: '13px' }}
+                            >
+                              <option value="">All Categories</option>
+                              {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+                            </select>
+                            <select
+                              value={inlineQFilter.subCategory}
+                              onChange={(e) => setInlineQFilter(f => ({ ...f, subCategory: e.target.value, subject: '' }))}
+                              style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 8px', fontSize: '13px' }}
+                            >
+                              <option value="">All SubCategories</option>
+                              {subCategories.filter(s => !inlineQFilter.category || s.category?._id === inlineQFilter.category || s.category === inlineQFilter.category).map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                            </select>
+                            <select
+                              value={inlineQFilter.subject}
+                              onChange={(e) => setInlineQFilter(f => ({ ...f, subject: e.target.value }))}
+                              style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 8px', fontSize: '13px' }}
+                            >
+                              <option value="">All Subjects</option>
+                              {subjects.filter(s => !inlineQFilter.subCategory || s.subCategory?._id === inlineQFilter.subCategory || s.subCategory === inlineQFilter.subCategory).map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                            </select>
+                          </div>
+
+                          {/* Question List */}
+                          <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
+                            {inlineQuestionsLoading ? (
+                              <div style={{ textAlign: 'center', padding: '24px', color: '#9ca3af' }}>Loading questions...</div>
+                            ) : filteredInlineQuestions.length === 0 ? (
+                              <div style={{ textAlign: 'center', padding: '24px', color: '#9ca3af' }}>No questions found. Try different filters.</div>
+                            ) : (
+                              filteredInlineQuestions.map(q => (
+                                <label
+                                  key={q._id}
+                                  style={{
+                                    display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 14px',
+                                    borderBottom: '1px solid #f3f4f6', cursor: 'pointer',
+                                    background: lvl.questions.includes(q._id) ? '#ede9fe' : 'white'
+                                  }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={lvl.questions.includes(q._id)}
+                                    onChange={() => toggleInlineQuestion(idx, q._id)}
+                                    style={{ marginTop: '3px', flexShrink: 0 }}
+                                  />
+                                  <div style={{ flex: 1 }}>
+                                    <div style={{ fontSize: '13px', color: '#111827', marginBottom: '4px' }}>{q.questionText}</div>
+                                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                      {q.category?.name && <span style={{ background: '#dbeafe', color: '#1e40af', borderRadius: '4px', padding: '2px 6px', fontSize: '11px' }}>{q.category.name}</span>}
+                                      {q.difficulty && <span style={{ background: '#fef3c7', color: '#92400e', borderRadius: '4px', padding: '2px 6px', fontSize: '11px' }}>{q.difficulty}</span>}
+                                      {q.marks && <span style={{ background: '#d1fae5', color: '#065f46', borderRadius: '4px', padding: '2px 6px', fontSize: '11px' }}>{q.marks} marks</span>}
+                                    </div>
+                                  </div>
+                                </label>
+                              ))
+                            )}
+                          </div>
+                          <div style={{ marginTop: '8px', fontSize: '13px', color: '#6b7280' }}>
+                            {lvl.questions.length} question{lvl.questions.length !== 1 ? 's' : ''} selected for this level
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
+              )}
 
               <div className="modal-footer" style={{ position: 'sticky', bottom: 0, backgroundColor: 'white', padding: '16px 0', borderTop: '1px solid #e5e7eb', marginTop: '24px' }}>
                 <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                <Button type="submit" className="btn-primary">Create Exam</Button>
+                <Button type="submit" className="btn-primary">Create Exam{inlineLevels.length > 0 ? ` with ${inlineLevels.length} Level(s)` : ''}</Button>
               </div>
             </form>
           </div>
@@ -1068,15 +1623,6 @@ Examination Rules:
                   <label className="form-label">Description</label>
                   <textarea name="description" value={formData.description} onChange={handleFormChange} className="form-input" rows="3" />
                 </div>
-                <div className="col-span-2 form-group">
-                  <label className="form-label">Exam Instructions</label>
-                  <RichTextEditor
-                    value={formData.instructions}
-                    onChange={(value) => setFormData({ ...formData, instructions: value })}
-                    placeholder="Enter exam instructions..."
-                    minHeight="250px"
-                  />
-                </div>
                 <div className="form-group">
                   <label className="form-label">Duration (min) *</label>
                   <input type="number" name="duration" value={formData.duration} onChange={handleFormChange} className="form-input" min="1" required />
@@ -1084,6 +1630,10 @@ Examination Rules:
                 <div className="form-group">
                   <label className="form-label">Total Marks</label>
                   <input type="number" name="totalMarks" value={formData.totalMarks} onChange={handleFormChange} className="form-input" min="0" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Pass Percentage (%)</label>
+                  <input type="number" name="passPercentage" value={formData.passPercentage} onChange={handleFormChange} className="form-input" min="0" max="100" />
                 </div>
                 <div className="form-group">
                   <label className="form-label">Portal Start Time</label>
@@ -1140,6 +1690,157 @@ Examination Rules:
                   </div>
                 </div>
               </div>
+              {/* ⭐ Inline Level Builder in Edit Exam */}
+              <div style={{ marginTop: '20px', marginBottom: '20px', border: '2px solid #6366f1', borderRadius: '12px', padding: '20px', background: '#f5f3ff' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#4338ca', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                    🏆 Levels &amp; Questions
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={addInlineLevel}
+                    style={{ background: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 16px', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px' }}
+                  >
+                    + Add Level
+                  </button>
+                </div>
+
+                {inlineLevels.length === 0 && (
+                  <div style={{ textAlign: 'center', color: '#6b7280', padding: '16px 0', fontSize: '14px' }}>
+                    No levels yet. Click <strong>+ Add Level</strong> to create Level 1, Level 2, etc.
+                  </div>
+                )}
+
+                {inlineLevels.map((lvl, idx) => (
+                  <div key={lvl._id || idx} style={{ background: 'white', border: '1px solid #c7d2fe', borderRadius: '10px', marginBottom: '12px', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: '#ede9fe', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: '700', color: '#4338ca', minWidth: '70px' }}>Level {idx + 1}</span>
+                      <input
+                        type="text"
+                        value={lvl.name}
+                        onChange={(e) => updateInlineLevel(idx, 'name', e.target.value)}
+                        placeholder="Level name"
+                        style={{ flex: 1, border: '1px solid #c7d2fe', borderRadius: '6px', padding: '6px 10px', fontSize: '14px', minWidth: '120px' }}
+                      />
+                      <input
+                        type="number"
+                        value={lvl.passPercentage}
+                        onChange={(e) => updateInlineLevel(idx, 'passPercentage', parseInt(e.target.value) || 0)}
+                        min="0" max="100"
+                        title="Pass Percentage"
+                        style={{ width: '70px', border: '1px solid #c7d2fe', borderRadius: '6px', padding: '6px 8px', fontSize: '14px' }}
+                      />
+                      <span style={{ fontSize: '12px', color: '#6b7280' }}>% pass</span>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedLevelIdx(expandedLevelIdx === idx ? null : idx)}
+                        style={{ background: '#4f46e5', color: 'white', border: 'none', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer', fontSize: '13px', whiteSpace: 'nowrap' }}
+                      >
+                        {expandedLevelIdx === idx ? '▲ Hide Questions' : `▼ Questions (${lvl.questions.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeInlineLevel(idx)}
+                        style={{ background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer', fontSize: '14px' }}
+                        title="Remove Level"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {expandedLevelIdx === idx && (
+                      <div style={{ padding: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '8px', marginBottom: '12px' }}>
+                          <input
+                            type="text"
+                            placeholder="🔍 Search questions..."
+                            value={inlineQFilter.search}
+                            onChange={(e) => setInlineQFilter(f => ({ ...f, search: e.target.value }))}
+                            style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 10px', fontSize: '13px' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setInlineQFilter(f => ({ ...f, onlyMine: !f.onlyMine }))}
+                            style={{
+                              border: inlineQFilter.onlyMine ? '1px solid #4f46e5' : '1px solid #d1d5db',
+                              background: inlineQFilter.onlyMine ? '#4f46e5' : '#ffffff',
+                              color: inlineQFilter.onlyMine ? '#ffffff' : '#374151',
+                              borderRadius: '6px',
+                              padding: '6px 10px',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {inlineQFilter.onlyMine ? '✓ My Questions Only' : 'My Questions'}
+                          </button>
+                          <select
+                            value={inlineQFilter.category}
+                            onChange={(e) => setInlineQFilter(f => ({ ...f, category: e.target.value, subCategory: '', subject: '' }))}
+                            style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 8px', fontSize: '13px' }}
+                          >
+                            <option value="">All Categories</option>
+                            {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+                          </select>
+                          <select
+                            value={inlineQFilter.subCategory}
+                            onChange={(e) => setInlineQFilter(f => ({ ...f, subCategory: e.target.value, subject: '' }))}
+                            style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 8px', fontSize: '13px' }}
+                          >
+                            <option value="">All SubCategories</option>
+                            {subCategories.filter(s => !inlineQFilter.category || s.category?._id === inlineQFilter.category || s.category === inlineQFilter.category).map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                          </select>
+                          <select
+                            value={inlineQFilter.subject}
+                            onChange={(e) => setInlineQFilter(f => ({ ...f, subject: e.target.value }))}
+                            style={{ border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 8px', fontSize: '13px' }}
+                          >
+                            <option value="">All Subjects</option>
+                            {subjects.filter(s => !inlineQFilter.subCategory || s.subCategory?._id === inlineQFilter.subCategory || s.subCategory === inlineQFilter.subCategory).map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                          </select>
+                        </div>
+                        <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
+                          {inlineQuestionsLoading ? (
+                            <div style={{ textAlign: 'center', padding: '24px', color: '#9ca3af' }}>Loading questions...</div>
+                          ) : filteredInlineQuestions.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '24px', color: '#9ca3af' }}>No questions found.</div>
+                          ) : (
+                            filteredInlineQuestions.map(q => (
+                              <label
+                                key={q._id}
+                                style={{
+                                  display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 14px',
+                                  borderBottom: '1px solid #f3f4f6', cursor: 'pointer',
+                                  background: lvl.questions.includes(q._id) ? '#ede9fe' : 'white'
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={lvl.questions.includes(q._id)}
+                                  onChange={() => toggleInlineQuestion(idx, q._id)}
+                                  style={{ marginTop: '3px', flexShrink: 0 }}
+                                />
+                                <div style={{ flex: 1 }}>
+                                  <div style={{ fontSize: '13px', color: '#111827', marginBottom: '4px' }}>{q.questionText}</div>
+                                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                    {q.category?.name && <span style={{ background: '#dbeafe', color: '#1e40af', borderRadius: '4px', padding: '2px 6px', fontSize: '11px' }}>{q.category.name}</span>}
+                                    {q.difficulty && <span style={{ background: '#fef3c7', color: '#92400e', borderRadius: '4px', padding: '2px 6px', fontSize: '11px' }}>{q.difficulty}</span>}
+                                    {q.marks && <span style={{ background: '#d1fae5', color: '#065f46', borderRadius: '4px', padding: '2px 6px', fontSize: '11px' }}>{q.marks} marks</span>}
+                                  </div>
+                                </div>
+                              </label>
+                            ))
+                          )}
+                        </div>
+                        <div style={{ marginTop: '8px', fontSize: '13px', color: '#6b7280' }}>
+                          {lvl.questions.length} question{lvl.questions.length !== 1 ? 's' : ''} selected for this level
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
               <div className="modal-footer">
                 <Button type="button" variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
                 <Button type="submit" className="btn-primary">Update</Button>

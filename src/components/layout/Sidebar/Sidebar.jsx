@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -43,10 +43,18 @@ import {
   Minus,
   Lock,
   RefreshCcw,
+  Smartphone,
   Video,
+  FileCheck,
+  Megaphone,
+  MailCheck,
+  HelpCircle,
+  MessageCircle,
+  Building2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hasPermission } from '@/config/permissions';
+import { rolePermissionAPI } from '@/api/rolePermission.api';
 import './Sidebar.css';
 
 const menuItems = [
@@ -56,7 +64,6 @@ const menuItems = [
     label: 'Main',
     items: [
       { icon: LayoutDashboard, label: 'Dashboard', path: '/admin/dashboard', permission: 'VIEW_DASHBOARD' },
-      { icon: Bell, label: 'Notifications', path: '/admin/notifications', permission: 'MANAGE_NOTIFICATIONS' },
     ],
   },
   {
@@ -64,13 +71,24 @@ const menuItems = [
     icon: Users,
     label: 'User Management',
     items: [
-      { icon: Users, label: 'Users', path: '/admin/users', permission: 'VIEW_USERS' },
-      { icon: UserCheck, label: 'Parents', path: '/admin/parents', permission: 'VIEW_PARENTS' },
-      { icon: GraduationCap, label: 'Students', path: '/admin/students', permission: 'VIEW_STUDENTS' },
-      { icon: UserCog, label: 'Teachers', path: '/admin/teachers', permission: 'VIEW_USERS' },
-      { icon: UserCog, label: 'Managers', path: '/admin/managers', permission: 'VIEW_USERS' },
-      { icon: Edit, label: 'Edit Requests', path: '/admin/edit-requests', permission: 'VIEW_EDIT_REQUESTS' },
+      { icon: Users, label: 'All Users', path: '/admin/users', permission: 'VIEW_USERS' },
+      { icon: Shield, label: 'All Admins', path: '/admin/users?role=admin', permission: 'VIEW_USERS' },
+      { icon: UserCog, label: 'All Managers', path: '/admin/managers', permission: 'VIEW_USERS' },
+      { icon: UserCog, label: 'All Teachers', path: '/admin/teachers', permission: 'VIEW_USERS' },
+      { icon: UserCheck, label: 'All Parents', path: '/admin/parents', permission: 'VIEW_PARENTS' },
+      { icon: GraduationCap, label: 'All Students', path: '/admin/students', permission: 'VIEW_STUDENTS' },
+      // { icon: Shield, label: 'Roles & Permissions', path: '/admin/roles-permissions', permission: 'MANAGE_ROLES_PERMISSIONS' },
+      { icon: Activity, label: 'User Activity Logs', path: '/admin/activity-logs', permission: 'VIEW_ANALYTICS' },
+      { icon: Edit, label: 'Profile Edit Request', path: '/admin/edit-requests', permission: 'VIEW_EDIT_REQUESTS' },
       { icon: Lock, label: 'Password Reset', path: '/admin/password-reset', permission: 'VIEW_USERS' },
+    ],
+  },
+  {
+    id: 'institutions',
+    icon: Building2,
+    label: 'Institution Management',
+    items: [
+      { icon: Building2, label: 'All Institutions', path: '/admin/institutions', permission: 'VIEW_USERS' },
     ],
   },
   {
@@ -78,19 +96,15 @@ const menuItems = [
     icon: BookOpen,
     label: 'Exam Management',
     items: [
-      { icon: FolderTree, label: 'Categories', path: '/admin/categories', permission: 'MANAGE_CATEGORIES' },
-      { icon: Layers, label: 'Sub-Categories', path: '/admin/subcategories', permission: 'MANAGE_SUBCATEGORIES' },
-      { icon: BookOpen, label: 'Subjects', path: '/admin/subjects', permission: 'MANAGE_SUBJECTS' },
-      { icon: GraduationCap, label: 'Classes', path: '/admin/classes', permission: 'MANAGE_CATEGORIES' },
-      { icon: Users, label: 'Batches', path: '/admin/batches', permission: 'MANAGE_CATEGORIES' },
-      { icon: TrendingUp, label: 'Levels', path: '/admin/levels', permission: 'MANAGE_CATEGORIES' },
+      { icon: FolderTree, label: 'Categories & Subjects', path: '/admin/categories', permission: 'MANAGE_CATEGORIES' },
+      { icon: GraduationCap, label: 'Classes, Batches & Levels', path: '/admin/classes', permission: 'MANAGE_CATEGORIES' },
+      { icon: FileCheck, label: 'Instructions', path: '/admin/instructions', permission: 'MANAGE_EXAMS' },
       { icon: FileText, label: 'Questions', path: '/admin/questions', permission: 'MANAGE_QUESTIONS' },
-      { icon: ClipboardList, label: 'Exams', path: '/admin/exams', permission: 'MANAGE_EXAMS' },
-      { icon: Layers, label: 'Exam Levels', path: '/admin/exam-levels', permission: 'VIEW_EXAM_LEVELS' },
+      { icon: ClipboardList, label: 'Exams', path: '/admin/exams', permission: 'VIEW_EXAMS' },
       { icon: Eye, label: 'Exam Attempts', path: '/admin/exam-attempts', permission: 'VIEW_EXAM_ATTEMPTS' },
-      // { icon: Trophy, label: 'Results', path: '/admin/results', permission: 'VIEW_EXAM_ATTEMPTS' },
-      { icon: ShoppingCart, label: 'Exam Purchases', path: '/admin/exam-purchases', permission: 'VIEW_EXAM_ATTEMPTS' },
-      { icon: Activity, label: 'Reattempt Requests', path: '/admin/reattempt-requests', permission: 'VIEW_EXAM_ATTEMPTS' },
+      { icon: Trophy, label: 'Results', path: '/admin/results', permission: 'VIEW_RESULTS' },
+      { icon: ShoppingCart, label: 'Exam Purchases', path: '/admin/exam-purchases', permission: 'VIEW_INVOICES_PURCHASES' },
+      // { icon: Activity, label: 'Reattempt Requests', path: '/admin/reattempt-requests', permission: 'VIEW_EXAM_ATTEMPTS' },
       // { icon: RefreshCcw, label: 'Reset Exams', path: '/admin/reset-exams', permission: 'MANAGE_EXAMS' },
       { icon: Key, label: 'Answer Keys', path: '/admin/answer-keys', permission: 'VIEW_ANSWER_KEYS' },
     ],
@@ -100,6 +114,7 @@ const menuItems = [
     icon: Award,
     label: 'Student Features',
     items: [
+      { icon: BookOpen, label: 'Learning Resources', path: '/admin/learning-resources', permission: 'MANAGE_LEARNING_RESOURCES' },
       { icon: CreditCard, label: 'Wallet Credit', path: '/admin/wallet-credit', permission: 'CREDIT_WALLET' },
       { icon: Award, label: 'Certificates', path: '/admin/certificates', permission: 'MANAGE_CERTIFICATES' },
       { icon: Package, label: 'Enrollment Plans', path: '/admin/enrollment-plans', permission: 'MANAGE_ENROLLMENT_PLANS', actionButton: '+' },
@@ -110,8 +125,14 @@ const menuItems = [
     icon: MessageSquare,
     label: 'Communication',
     items: [
+      { icon: Megaphone, label: 'Announcements', path: '/admin/announcements', permission: 'MANAGE_ANNOUNCEMENTS' },
+      { icon: Bell, label: 'Notifications', path: '/admin/notifications', permission: 'MANAGE_NOTIFICATIONS' },
       { icon: Mail, label: 'Messages', path: '/admin/messages', permission: 'MANAGE_MESSAGES', badge: 2 },
+      { icon: MailCheck, label: 'E-Mail', path: '/admin/email', permission: 'MANAGE_EMAIL' },
+      { icon: Smartphone, label: 'SMS', path: '/admin/sms', permission: 'MANAGE_SMS' },
+      { icon: MessageCircle, label: 'WhatsApp', path: '/admin/whatsapp', permission: 'MANAGE_WHATSAPP' },
       { icon: MessageSquare, label: 'Feedback', path: '/admin/feedback', permission: 'MANAGE_FEEDBACK' },
+      { icon: HelpCircle, label: 'Student Queries', path: '/admin/queries', permission: 'MANAGE_QUERIES' },
     ],
   },
   {
@@ -120,7 +141,7 @@ const menuItems = [
     label: 'Monitoring',
     items: [
       // { icon: Monitor, label: 'Proctor Dashboard', path: '/admin/proctor', permission: 'VIEW_EXAM_ATTEMPTS' },
-      { icon: Video, label: 'Live Monitoring', path: '/admin/live-monitoring', permission: 'VIEW_EXAM_ATTEMPTS' },
+      { icon: Video, label: 'Live Monitoring', path: '/admin/live-monitoring', permission: 'LIVE_MONITORING' },
     ],
   },
 ];
@@ -129,6 +150,17 @@ export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const [expandedSections, setExpandedSections] = useState(['main']); // Default expand first section
   const [hoveredIcon, setHoveredIcon] = useState(null);
+  const [permissionsVersion, setPermissionsVersion] = useState(0);
+
+  // Sync dynamic role permissions from database
+  useEffect(() => {
+    rolePermissionAPI.getAllRolePermissions().then((roles) => {
+      if (roles && roles.length > 0) {
+        localStorage.setItem('rolePermissionsData', JSON.stringify(roles));
+        setPermissionsVersion(v => v + 1);
+      }
+    }).catch(() => {});
+  }, []);
 
   // Get user role from localStorage
   const getUserRole = () => {
@@ -165,8 +197,20 @@ export default function Sidebar({ isOpen, onClose }) {
     );
   };
 
+  const currentFullPath = location.pathname + (location.search || '');
+
+  const checkIsItemActive = (itemPath) => {
+    if (itemPath.includes('?')) {
+      return currentFullPath === itemPath;
+    }
+    if (location.search) {
+      return false;
+    }
+    return location.pathname === itemPath;
+  };
+
   const isAnyItemActive = (section) => {
-    return section.items.some(item => location.pathname === item.path);
+    return section.items.some(item => checkIsItemActive(item.path));
   };
 
   const handleLogout = () => {
@@ -229,7 +273,7 @@ export default function Sidebar({ isOpen, onClose }) {
                     <div className="section-items-container">
                       {section.items.map((item, itemIdx) => {
                         const Icon = item.icon;
-                        const isActive = location.pathname === item.path;
+                        const isActive = checkIsItemActive(item.path);
 
                         return (
                           <Link

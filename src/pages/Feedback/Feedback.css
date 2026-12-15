@@ -19,7 +19,10 @@
 }
 
 .feedback-stats-grid {
-  @apply grid grid-cols-1 sm:grid-cols-3 gap-6;
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 
 .feedback-list {

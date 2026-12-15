@@ -9,7 +9,7 @@
 
 @media (min-width: 1024px) {
   .dashboard-main {
-    margin-left: 350px;
+    margin-left: 280px;
     /* Match new sidebar width */
   }
 }

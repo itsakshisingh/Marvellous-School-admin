@@ -119,20 +119,20 @@
   gap: 1rem;
 }
 
-.detail-item {
+.bookmark-details .detail-item {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.detail-label {
+.bookmark-details .detail-label {
   font-size: 0.75rem;
   color: #999;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
-.detail-value {
+.bookmark-details .detail-value {
   font-weight: 600;
   color: #1a1a1a;
   font-size: 0.875rem;

@@ -87,7 +87,7 @@ export const preferencesAPI = {
   // Get all categories
   getAllCategories: async () => {
     try {
-      const response = await api.get('/categories/all');
+      const response = await api.get('/categories/list');
       return response.data;
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -98,7 +98,7 @@ export const preferencesAPI = {
   // Get all sub-categories
   getAllSubCategories: async () => {
     try {
-      const response = await api.get('/sub-categories/all');
+      const response = await api.get('/sub-categories/list');
       return response.data;
     } catch (error) {
       console.error('Error fetching sub-categories:', error);

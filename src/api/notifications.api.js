@@ -2,40 +2,40 @@ import api from '@/lib/api';
 
 export const notificationsAPI = {
   // Get all notifications (admin/super_admin only)
-  getAllNotifications: async () => {
+  getAllNotifications: async (params = {}) => {
     try {
-      console.log('Fetching all notifications from backend...');
-      const response = await api.get('/notification');
+      console.log('Fetching all notifications from backend with params:', params);
+      const response = await api.get('/notification', { params });
       console.log('All notifications API response:', response.data);
 
       if (response.data.success) {
-        return response.data.notifications || [];
+        return response.data;
       }
 
       console.warn('All notifications API returned unsuccessful response:', response.data);
-      return [];
+      return { success: false, notifications: [], total: 0 };
     } catch (error) {
       console.error('Error fetching all notifications:', error);
-      return [];
+      return { success: false, notifications: [], total: 0 };
     }
   },
 
   // Get my notifications (student/parent only)
-  getMyNotifications: async () => {
+  getMyNotifications: async (params = {}) => {
     try {
-      console.log('Fetching my notifications from backend...');
-      const response = await api.get('/api/notification/my');
+      console.log('Fetching my notifications from backend with params:', params);
+      const response = await api.get('/notification/my', { params });
       console.log('My notifications API response:', response.data);
 
       if (response.data.success) {
-        return response.data.notifications || [];
+        return response.data;
       }
 
       console.warn('My notifications API returned unsuccessful response:', response.data);
-      return [];
+      return { success: false, notifications: [], total: 0 };
     } catch (error) {
       console.error('Error fetching my notifications:', error);
-      return [];
+      return { success: false, notifications: [], total: 0 };
     }
   },
 
@@ -43,11 +43,11 @@ export const notificationsAPI = {
   getReceivedNotifications: async () => {
     try {
       console.log('Fetching received notifications from backend...');
-      const response = await api.get('/api/notifications');
+      const response = await api.get('/notification');
       console.log('Received notifications API response:', response.data);
 
       if (response.data.success) {
-        return response.data.data || response.data.notifications || [];
+        return response.data.notifications || response.data.data || [];
       }
 
       console.warn('Received notifications API returned unsuccessful response:', response.data);
@@ -58,11 +58,11 @@ export const notificationsAPI = {
     }
   },
 
-  // Mark message notification as read (for message system)
+  // Mark notification as read
   markAsRead: async (notificationId) => {
     try {
       console.log('Marking notification as read:', notificationId);
-      const response = await api.put(`/api/notification/${notificationId}/read`);
+      const response = await api.put(`/notification/${notificationId}/read`);
       console.log('Mark as read response:', response.data);
 
       if (!response.data.success) {
@@ -73,6 +73,24 @@ export const notificationsAPI = {
     } catch (error) {
       console.error('Error marking notification as read:', error);
       throw new Error(error.response?.data?.message || 'Failed to mark notification as read');
+    }
+  },
+
+  // Mark notification as unread
+  markAsUnread: async (notificationId) => {
+    try {
+      console.log('Marking notification as unread:', notificationId);
+      const response = await api.put(`/notification/${notificationId}/unread`);
+      console.log('Mark as unread response:', response.data);
+
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Failed to mark notification as unread');
+      }
+
+      return response.data;
+    } catch (error) {
+      console.error('Error marking notification as unread:', error);
+      throw new Error(error.response?.data?.message || 'Failed to mark notification as unread');
     }
   },
 
@@ -102,21 +120,53 @@ export const notificationsAPI = {
     try {
       console.log('Creating notification:', notificationData);
 
-      // Prepare notification payload based on audience type
+      const requestedCategory = notificationData.category || 'exam';
+
+      // Prepare audience payload properly preserving multi-selected roles
+      let audiencePayload;
+      if (Array.isArray(notificationData.audienceType)) {
+        audiencePayload = notificationData.audienceType.length === 1
+          ? notificationData.audienceType[0]
+          : notificationData.audienceType;
+      } else {
+        audiencePayload = notificationData.audienceType || 'all';
+      }
+
+      // Prepare notification payload based on audience type & delivery
       let payload = {
-        audienceType: notificationData.audienceType || 'all',
-        category: notificationData.category,
+        audienceType: audiencePayload,
+        category: requestedCategory,
         title: notificationData.title,
         message: notificationData.message,
-        metadata: notificationData.metadata
+        deliveryType: notificationData.deliveryType || 'instant',
+        scheduledAt: notificationData.scheduledAt ? new Date(notificationData.scheduledAt).toISOString() : null,
+        metadata: {
+          ...(notificationData.metadata || {}),
+          clientCategory: requestedCategory,
+          deliveryType: notificationData.deliveryType || 'instant',
+          scheduledAt: notificationData.scheduledAt || null,
+          channels: notificationData.channels || ['app', 'web'],
+          targetStatus: notificationData.targetStatus || 'all',
+          selectedUsers: notificationData.selectedUsers || [],
+          audienceTypes: Array.isArray(notificationData.audienceType)
+            ? notificationData.audienceType
+            : [notificationData.audienceType || 'all']
+        }
       };
 
       // Add specific targeting fields based on audience type
-      if (notificationData.audienceType === 'individual') {
+      const isIndividual = notificationData.audienceType === 'individual' ||
+        (Array.isArray(notificationData.audienceType) && notificationData.audienceType.includes('individual'));
+
+      if (isIndividual) {
         if (notificationData.individualType === 'parent' && notificationData.parent) {
           payload.parent = notificationData.parent;
         } else if (notificationData.individualType === 'student' && notificationData.student) {
           payload.student = notificationData.student;
+        } else if (notificationData.individualType === 'teacher' && notificationData.teacher) {
+          payload.teacher = notificationData.teacher;
+        } else if (notificationData.individualType === 'school_management' && notificationData.schoolManagement) {
+          payload.schoolManagement = notificationData.schoolManagement;
         }
       } else if (notificationData.audienceType === 'class' && notificationData.className) {
         payload.className = notificationData.className;
@@ -125,7 +175,7 @@ export const notificationsAPI = {
       const response = await api.post('/notification', payload);
       console.log('Create notification response:', response.data);
 
-      if (!response.data.success) {
+      if (!response.data.success && !response.data.notification) {
         throw new Error(response.data.message || 'Failed to create notification');
       }
 
@@ -233,8 +283,10 @@ export const notificationsAPI = {
         { value: 'all', label: 'All Users', description: 'Send to everyone (School holidays, general announcements)' },
         { value: 'parent', label: 'All Parents', description: 'Send to all parents (PTM schedules, fee reminders)' },
         { value: 'student', label: 'All Students', description: 'Send to all students (Exam reminders, events)' },
+        { value: 'teacher', label: 'All Teachers', description: 'Send to all teachers (Staff meetings, exam duty)' },
+        { value: 'school_management', label: 'All School Management', description: 'Send to school management and administration' },
         { value: 'class', label: 'Specific Class', description: 'Send to specific class (Class-specific announcements)' },
-        { value: 'individual', label: 'Individual Person', description: 'Send to specific parent or student' }
+        { value: 'individual', label: 'Individual Person', description: 'Send to specific parent, student, teacher, or management' }
       ];
     } catch (error) {
       console.error('Error getting audience types:', error);
@@ -242,16 +294,16 @@ export const notificationsAPI = {
     }
   },
 
-  // Get notification categories
+  // Get notification categories (updated to client's exact required categories)
   getNotificationCategories: async () => {
     try {
       return [
-        { value: 'attendance', label: 'Attendance', description: 'Attendance related notifications' },
-        { value: 'academic', label: 'Academic', description: 'Academic performance notifications' },
-        { value: 'behavior', label: 'Behavior', description: 'Student behavior notifications' },
-        { value: 'events', label: 'Events', description: 'School events and activities' },
-        { value: 'health', label: 'Health', description: 'Health related notifications' },
-        { value: 'achievement', label: 'Achievement', description: 'Student achievements and awards' }
+        { value: 'exam', label: 'Exam', description: 'Exam schedules, admit cards, hall tickets' },
+        { value: 'fee', label: 'Fee', description: 'Fee reminders, payment dues, invoices' },
+        { value: 'admission', label: 'Admission', description: 'Admission updates, onboarding alerts' },
+        { value: 'event', label: 'Event', description: 'School events, celebrations, holidays' },
+        { value: 'reminder', label: 'Reminder', description: 'General reminders, submission deadlines' },
+        { value: 'result', label: 'Result', description: 'Exam results, report cards, scores' }
       ];
     } catch (error) {
       console.error('Error getting notification categories:', error);

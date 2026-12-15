@@ -144,14 +144,14 @@ export default function Batches() {
 
       {/* Search Bar */}
       <div className="search-section">
-        <div className="search-box">
-          <Search className="w-4 h-4 text-gray-400" />
+        <div className="relative max-w-md w-full">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
           <input
             type="text"
             placeholder="Search batches..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
+            className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
           />
         </div>
       </div>

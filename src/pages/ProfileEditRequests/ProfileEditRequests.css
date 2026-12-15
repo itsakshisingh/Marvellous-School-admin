@@ -18,10 +18,10 @@
 }
 
 .stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  display: flex;
   gap: 1.5rem;
-  margin-bottom: 2rem;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 
 .table-container {

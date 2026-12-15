@@ -3,9 +3,9 @@ import api from '@/lib/api';
 // Users API calls
 export const usersAPI = {
   // Get all users list
-  listUsers: async () => {
+  listUsers: async (params = {}) => {
     try {
-      const response = await api.get('/users/list');
+      const response = await api.get('/users/list', { params });
       return response.data;
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -14,9 +14,9 @@ export const usersAPI = {
   },
 
   // Get all users (alias for listUsers)
-  getAllUsers: async () => {
+  getAllUsers: async (params = {}) => {
     try {
-      const response = await api.get('/users/list');
+      const response = await api.get('/users/list', { params });
       return response.data;
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -38,7 +38,10 @@ export const usersAPI = {
   // Create new admin
   createAdmin: async (userData) => {
     try {
-      const response = await api.post('/users/create-admin', userData);
+      const isFormData = userData instanceof FormData;
+      const response = await api.post('/users/create-admin', userData, {
+        headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
+      });
       return response.data;
     } catch (error) {
       console.error('Error creating admin:', error);
@@ -49,7 +52,10 @@ export const usersAPI = {
   // Create new teacher
   createTeacher: async (userData) => {
     try {
-      const response = await api.post('/users/create-teacher', userData);
+      const isFormData = userData instanceof FormData;
+      const response = await api.post('/users/create-teacher', userData, {
+        headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
+      });
       return response.data;
     } catch (error) {
       console.error('Error creating teacher:', error);
@@ -60,17 +66,18 @@ export const usersAPI = {
   // Create new student (using auth/student-register endpoint with FormData)
   createStudent: async (userData) => {
     try {
-      // Create FormData for multipart/form-data (photo upload)
-      const formData = new FormData();
-
-      // Append all fields, excluding empty strings for optional fields
-      Object.keys(userData).forEach(key => {
-        const value = userData[key];
-        // Skip null, undefined, and empty strings
-        if (value !== null && value !== undefined && value !== '') {
-          formData.append(key, value);
-        }
-      });
+      let formData;
+      if (userData instanceof FormData) {
+        formData = userData;
+      } else {
+        formData = new FormData();
+        Object.keys(userData).forEach(key => {
+          const value = userData[key];
+          if (value !== null && value !== undefined && value !== '') {
+            formData.append(key, value);
+          }
+        });
+      }
 
       const response = await api.post('/auth/student-register', formData, {
         headers: {
@@ -87,7 +94,10 @@ export const usersAPI = {
   // Update user
   updateUser: async (userId, userData) => {
     try {
-      const response = await api.put(`/users/update/${userId}`, userData);
+      const isFormData = userData instanceof FormData;
+      const response = await api.put(`/users/update/${userId}`, userData, {
+        headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
+      });
       return response.data;
     } catch (error) {
       console.error('Error updating user:', error);
@@ -182,6 +192,28 @@ export const usersAPI = {
       throw error;
     }
   },
+
+  // Reset user data in bulk or single (mock test, exams, messages, purchases, notifications)
+  resetUserData: async (userIds) => {
+    try {
+      const response = await api.post('/admin/reset-user-data', { userIds });
+      return response.data;
+    } catch (error) {
+      console.error('Error resetting user data:', error);
+      throw error;
+    }
+  },
+  // Get all students & linked students for a teacher
+  getTeacherStudents: async (teacherId) => {
+    const response = await api.get(`/users/teacher/${teacherId}/students`);
+    return response.data;
+  },
+
+  // Link students to a teacher
+  linkStudentsToTeacher: async (teacherId, studentIds) => {
+    const response = await api.post(`/users/teacher/${teacherId}/link-students`, { studentIds });
+    return response.data;
+  },
 };
 
 export default usersAPI;
@@ -201,3 +233,4 @@ export const bulkImportStudents = usersAPI.bulkImportStudents;
 export const changeUserRole = usersAPI.changeUserRole;
 export const searchUsers = usersAPI.searchUsers;
 export const updateMyProfile = usersAPI.updateMyProfile;
+export const resetUserData = usersAPI.resetUserData;

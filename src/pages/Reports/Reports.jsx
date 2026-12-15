@@ -1,7 +1,9 @@
 import { BarChart3, Download, TrendingUp } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import UserActivityLogs from '@/pages/ActivityLogs/UserActivityLogs';
 import './Reports.css';
 
 const monthlyData = [
@@ -14,6 +16,12 @@ const monthlyData = [
 ];
 
 export default function Reports() {
+  const [searchParams] = useSearchParams();
+
+  // If user opens /admin/reports?tab=logs, display the dedicated User Activity Logs & Audit Trail page
+  if (searchParams.get('tab') === 'logs') {
+    return <UserActivityLogs />;
+  }
   return (
     <div className="reports-page">
       <div className="page-header">

@@ -3,7 +3,7 @@
   @apply fixed top-0 left-0 z-40 flex h-full bg-gray-50;
   @apply transition-transform duration-300 ease-in-out;
   @apply -translate-x-full lg:translate-x-0;
-  width: 350px;
+  width: 280px;
 }
 
 .sidebar-open {
@@ -53,7 +53,7 @@
 /* Menu Panel (Right Column) */
 .menu-panel {
   @apply flex flex-col flex-1 bg-gray-50;
-  width: 270px;
+  width: 200px;
   overflow-y: auto;
 }
 

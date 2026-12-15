@@ -131,7 +131,7 @@ Add "Live Monitoring" menu item with camera/video icon
 
 #### Prerequisites
 1. **Agora App ID:** Get Agora App ID from user and add to `.env`
-2. **Backend Running:** Ensure backend API is accessible at `https://marv.bhoomi.cloud/api`
+2. **Backend Running:** Ensure backend API is accessible at `https://marvellousbackend.blueheavenspa.com/api`
 3. **Active Exam Session:** Need at least one student taking an exam with Agora streaming enabled
 
 #### Test Steps

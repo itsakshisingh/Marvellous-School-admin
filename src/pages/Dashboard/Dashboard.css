@@ -18,10 +18,7 @@
 
 /* Stats Grid - Modern Cards */
 .stats-grid {
-  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6;
-  @apply place-content-center place-items-center;
-  width: fit-content;
-  margin: 0 auto;
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 w-full;
 }
 
 .stat-card {

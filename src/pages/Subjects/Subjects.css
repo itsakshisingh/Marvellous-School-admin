@@ -23,11 +23,11 @@
   @apply flex flex-col sm:flex-row gap-4;
 }
 
-.search-box {
+.filters-section .search-box {
   @apply flex-1 flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-200;
 }
 
-.search-input {
+.filters-section .search-input {
   @apply flex-1 outline-none text-sm;
 }
 

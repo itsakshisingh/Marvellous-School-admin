@@ -13,9 +13,11 @@ export default function ProfileEditRequests() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [stats, setStats] = useState({
     pending: 0,
+    totalApproved: 0,
     approvedToday: 0,
+    totalRejected: 0,
     rejectedToday: 0,
-    totalMonth: 0,
+    total: 0
   });
 
   useEffect(() => {
@@ -42,22 +44,23 @@ export default function ProfileEditRequests() {
 
   const calculateStats = (data) => {
     const today = new Date().toDateString();
-    const thisMonth = new Date().getMonth();
 
     const pending = data.filter(r => r.status === 'pending').length;
+    const totalApproved = data.filter(r => r.status === 'approved').length;
     const approvedToday = data.filter(r =>
       r.status === 'approved' &&
+      r.reviewedAt &&
       new Date(r.reviewedAt).toDateString() === today
     ).length;
+    const totalRejected = data.filter(r => r.status === 'rejected').length;
     const rejectedToday = data.filter(r =>
       r.status === 'rejected' &&
+      r.reviewedAt &&
       new Date(r.reviewedAt).toDateString() === today
     ).length;
-    const totalMonth = data.filter(r =>
-      new Date(r.createdAt).getMonth() === thisMonth
-    ).length;
+    const total = data.length;
 
-    setStats({ pending, approvedToday, rejectedToday, totalMonth });
+    setStats({ pending, totalApproved, approvedToday, totalRejected, rejectedToday, total });
   };
 
   const filterRequests = () => {
@@ -143,47 +146,67 @@ export default function ProfileEditRequests() {
       </div>
 
       <div className="stats-grid">
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all hover:shadow-md ${statusFilter === 'pending' ? 'ring-2 ring-yellow-400 bg-yellow-50/20' : ''}`}
+          onClick={() => setStatusFilter('pending')}
+          title="Click to filter Pending Requests"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Pending Requests</CardTitle>
             <Clock className="w-4 h-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.pending}</div>
-            <p className="text-xs text-muted-foreground">Awaiting review</p>
+            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+            <p className="text-xs text-muted-foreground">Awaiting review • Click to view</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all hover:shadow-md ${statusFilter === 'approved' ? 'ring-2 ring-green-500 bg-green-50/20' : ''}`}
+          onClick={() => setStatusFilter('approved')}
+          title="Click to filter Approved Requests"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Approved Today</CardTitle>
+            <CardTitle className="text-sm font-medium">Approved Requests</CardTitle>
             <CheckCircle className="w-4 h-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.approvedToday}</div>
-            <p className="text-xs text-muted-foreground">Processed today</p>
+            <div className="text-2xl font-bold text-green-600">{stats.totalApproved}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.approvedToday > 0 ? `${stats.approvedToday} approved today` : 'Click to view approved'}
+            </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all hover:shadow-md ${statusFilter === 'rejected' ? 'ring-2 ring-red-500 bg-red-50/20' : ''}`}
+          onClick={() => setStatusFilter('rejected')}
+          title="Click to filter Rejected Requests"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Rejected Today</CardTitle>
+            <CardTitle className="text-sm font-medium">Rejected Requests</CardTitle>
             <XCircle className="w-4 h-4 text-red-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.rejectedToday}</div>
-            <p className="text-xs text-muted-foreground">With reasons</p>
+            <div className="text-2xl font-bold text-red-600">{stats.totalRejected}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.rejectedToday > 0 ? `${stats.rejectedToday} rejected today` : 'Click to view rejected'}
+            </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all hover:shadow-md ${statusFilter === 'all' ? 'ring-2 ring-blue-500 bg-blue-50/20' : ''}`}
+          onClick={() => setStatusFilter('all')}
+          title="Click to view All Requests"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total This Month</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Requests</CardTitle>
             <Eye className="w-4 h-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalMonth}</div>
-            <p className="text-xs text-muted-foreground">All requests</p>
+            <div className="text-2xl font-bold text-blue-600">{stats.total}</div>
+            <p className="text-xs text-muted-foreground">All requests • Click to view</p>
           </CardContent>
         </Card>
       </div>

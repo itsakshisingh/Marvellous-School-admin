@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, Clock, DollarSign, Users, BookOpen, Shield, FileText, Award, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, DollarSign, Users, BookOpen, Shield, FileText, Award, AlertCircle, Layers, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import * as examAPI from '@/api/exam.api';
+import * as examLevelAPI from '@/api/examLevel.api';
+import CreateLevelModal from '@/components/modals/CreateLevelModal';
+import AssignQuestionsModal from '@/components/modals/AssignQuestionsModal';
 import './ExamDetails.css';
 
 const formatDateTime = (date) => {
@@ -32,10 +35,61 @@ export default function ExamDetails() {
   const navigate = useNavigate();
   const [exam, setExam] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [examLevels, setExamLevels] = useState([]);
+  const [showCreateLevelModal, setShowCreateLevelModal] = useState(false);
+  const [showAssignQuestionsModal, setShowAssignQuestionsModal] = useState(false);
+  const [selectedLevel, setSelectedLevel] = useState(null);
 
   useEffect(() => {
     fetchExamDetails();
+    fetchExamLevels();
   }, [examId]);
+
+  const fetchExamLevels = async () => {
+    try {
+      const data = await examLevelAPI.getLevelsByExam(examId);
+      setExamLevels(Array.isArray(data) ? data : data?.levels || []);
+    } catch (error) {
+      console.error('Error fetching exam levels:', error);
+    }
+  };
+
+  const handleCreateLevel = async (levelData) => {
+    try {
+      await examLevelAPI.createLevel({ ...levelData, exam: examId });
+      setShowCreateLevelModal(false);
+      fetchExamLevels();
+      fetchExamDetails();
+    } catch (error) {
+      console.error('Error creating level:', error);
+    }
+  };
+
+  const handleDeleteLevel = async (levelId) => {
+    if (!window.confirm('Are you sure you want to delete this level?')) return;
+    try {
+      await examLevelAPI.deleteLevel(levelId);
+      fetchExamLevels();
+      fetchExamDetails();
+    } catch (error) {
+      console.error('Error deleting level:', error);
+    }
+  };
+
+  const handleAssignQuestions = async (questionIds) => {
+    if (!selectedLevel) return;
+    try {
+      await examLevelAPI.assignQuestions({
+        levelId: selectedLevel._id,
+        questions: questionIds,
+      });
+      setShowAssignQuestionsModal(false);
+      setSelectedLevel(null);
+      fetchExamLevels();
+    } catch (error) {
+      console.error('Error assigning questions to level:', error);
+    }
+  };
 
   const fetchExamDetails = async () => {
     try {
@@ -52,7 +106,11 @@ export default function ExamDetails() {
       console.log('batches:', data.batches);
       console.log('level:', data.level);
       console.log('isCommonExam:', data.isCommonExam);
-      console.log('=== END DEBUG ===');
+      console.log('=== INSTRUCTION TEMPLATE DEBUG ===');
+      console.log('instructionTemplate:', data.instructionTemplate);
+      console.log('instructionTemplate content:', data.instructionTemplate?.content);
+      console.log('instructions field:', data.instructions);
+      console.log('=== END INSTRUCTION DEBUG ===');
       setExam(data);
     } catch (error) {
       console.error('Failed to fetch exam details:', error);
@@ -137,6 +195,73 @@ export default function ExamDetails() {
       <div className="details-grid">
         {/* Left Column */}
         <div className="details-left">
+
+          {/* ⭐ EXAM LEVELS MANAGEMENT — Prominent at top */}
+          <Card className="detail-card border-2 border-indigo-200 bg-indigo-50/60">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between pb-3 mb-4 border-b-2 border-indigo-200">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-indigo-700 m-0">
+                  <Layers size={20} />
+                  Exam Levels ({examLevels.length})
+                </h2>
+                <Button
+                  size="sm"
+                  onClick={() => setShowCreateLevelModal(true)}
+                  className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white"
+                >
+                  <Plus size={16} />
+                  Create Level
+                </Button>
+              </div>
+              {examLevels.length === 0 ? (
+                <div className="text-center py-4">
+                  <Layers size={36} className="mx-auto text-indigo-300 mb-2" />
+                  <p className="text-sm text-indigo-600 font-medium">No levels yet.</p>
+                  <p className="text-xs text-gray-500 mt-1">Click &quot;+ Create Level&quot; to add Level 1, Level 2, etc. and assign questions to each.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {examLevels.map((lvl, idx) => (
+                    <div
+                      key={lvl._id}
+                      className="flex items-center justify-between p-3 border border-indigo-200 rounded-lg bg-white"
+                    >
+                      <div>
+                        <div className="font-semibold text-gray-900">
+                          Level {lvl.order || idx + 1}: {lvl.name}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {lvl.questions?.length || 0} Questions | Pass: {lvl.passPercentage}%
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                          onClick={() => {
+                            setSelectedLevel(lvl);
+                            setShowAssignQuestionsModal(true);
+                          }}
+                        >
+                          <Plus size={12} className="mr-1" />
+                          Add Questions
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => handleDeleteLevel(lvl._id)}
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Basic Information */}
           <Card className="detail-card">
             <CardContent className="pt-6">
@@ -219,18 +344,6 @@ export default function ExamDetails() {
                 Eligibility Criteria
               </h2>
               <div className="info-grid">
-                <div className="info-item full-width">
-                  <span className="info-label">Age Range</span>
-                  <span className="info-value">
-                    {exam.category?.minAge && exam.category?.maxAge 
-                      ? `${exam.category.minAge} - ${exam.category.maxAge} years`
-                      : exam.category?.minAge 
-                        ? `${exam.category.minAge}+ years`
-                        : exam.category?.maxAge
-                          ? `Up to ${exam.category.maxAge} years`
-                          : 'No age restriction'}
-                  </span>
-                </div>
                 <div className="info-item">
                   <span className="info-label">Level</span>
                   <span className="info-value">
@@ -351,17 +464,44 @@ export default function ExamDetails() {
           </Card>
 
           {/* Instructions */}
-          {exam.instructions && (
+          {exam.instructionTemplate || exam.instructions ? (
             <Card className="detail-card">
               <CardContent className="pt-6">
                 <h2 className="section-title">
                   <FileText size={20} />
                   Exam Instructions
                 </h2>
-                <div 
-                  className="instructions-content"
-                  dangerouslySetInnerHTML={{ __html: exam.instructions }}
-                />
+                {exam.instructionTemplate && (
+                  <div className="mb-4">
+                    <div className="template-info">
+                      <Badge variant="outline" className="text-purple-600 bg-purple-50 mb-2">
+                        📋 Template: {exam.instructionTemplate.title}
+                      </Badge>
+                    </div>
+                    <div 
+                      className="instructions-content"
+                      dangerouslySetInnerHTML={{ __html: exam.instructionTemplate.content }}
+                    />
+                  </div>
+                )}
+                {exam.instructions && !exam.instructionTemplate && (
+                  <div 
+                    className="instructions-content"
+                    dangerouslySetInnerHTML={{ __html: exam.instructions }}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="detail-card">
+              <CardContent className="pt-6">
+                <h2 className="section-title">
+                  <FileText size={20} />
+                  Exam Instructions
+                </h2>
+                <div className="text-gray-500 text-center py-4">
+                  No instructions set for this exam
+                </div>
               </CardContent>
             </Card>
           )}
@@ -374,20 +514,29 @@ export default function ExamDetails() {
                   <FileText size={20} />
                   Questions ({exam.questions.length})
                 </h2>
-                <div className="questions-list">
+                <div className="space-y-3">
                   {exam.questions.slice(0, 5).map((question, index) => (
-                    <div key={question._id} className="question-item">
-                      <div className="question-number">Q{index + 1}</div>
-                      <div className="question-text">{question.questionText}</div>
-                      <div className="question-meta">
-                        <Badge variant="outline">{question.type}</Badge>
-                        <Badge variant="outline">{question.difficulty}</Badge>
-                        <span className="question-marks">{question.marks} marks</span>
+                    <div key={question._id} className="flex items-start justify-between gap-3 p-3 border border-gray-200 rounded-lg bg-gray-50/70">
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-bold text-indigo-700 bg-indigo-100 rounded-md flex-shrink-0">
+                          Q{index + 1}
+                        </span>
+                        <div
+                          className="text-sm text-gray-800 leading-relaxed prose prose-sm max-w-none"
+                          dangerouslySetInnerHTML={{ __html: question.questionText || '' }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap justify-end">
+                        <Badge variant="outline" className="text-xs">{question.type}</Badge>
+                        <Badge variant="outline" className="text-xs capitalize">{question.difficulty}</Badge>
+                        <Badge className="text-xs bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
+                          {question.marks} marks
+                        </Badge>
                       </div>
                     </div>
                   ))}
                   {exam.questions.length > 5 && (
-                    <div className="more-questions">
+                    <div className="text-center py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg">
                       +{exam.questions.length - 5} more questions
                     </div>
                   )}
@@ -397,6 +546,24 @@ export default function ExamDetails() {
           )}
         </div>
       </div>
+
+      {/* Create Level Modal */}
+      <CreateLevelModal
+        open={showCreateLevelModal}
+        onClose={() => setShowCreateLevelModal(false)}
+        onSubmit={handleCreateLevel}
+      />
+
+      {/* Assign Questions Modal */}
+      <AssignQuestionsModal
+        open={showAssignQuestionsModal}
+        level={selectedLevel}
+        onClose={() => {
+          setShowAssignQuestionsModal(false);
+          setSelectedLevel(null);
+        }}
+        onSubmit={handleAssignQuestions}
+      />
     </div>
   );
 }

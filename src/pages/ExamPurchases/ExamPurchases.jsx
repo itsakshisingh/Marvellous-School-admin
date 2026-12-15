@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ShoppingCart, DollarSign, Users, Calendar, Search, RefreshCw, Eye, Download, Filter } from 'lucide-react';
+import { ShoppingCart, DollarSign, Users, Calendar, Search, RefreshCw, Eye, Download, Filter, Receipt, X, CheckCircle, AlertCircle, Copy, Check } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,9 @@ export default function ExamPurchases() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all'); // all, completed, pending, failed
+  const [selectedPurchase, setSelectedPurchase] = useState(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(null);
   const [stats, setStats] = useState({
     totalPurchases: 0,
     totalRevenue: 0,
@@ -462,19 +465,15 @@ Received By      : Student
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => alert(`Purchase Details:\\n\\nStudent: ${purchase.student?.name}\\nExam: ${purchase.exam?.title}\\nAmount: ${formatCurrency(purchase.amount)}\\nPayment ID: ${purchase.paymentId || 'N/A'}\\nOrder ID: ${purchase.orderId || 'N/A'}\\nDate: ${formatDate(purchase.createdAt)}\\nStatus: ${purchase.paymentStatus}\\nPaid: ${purchase.isPaid ? 'Yes' : 'No'}`)}
+                            onClick={() => {
+                              setSelectedPurchase(purchase);
+                              setShowDetailsModal(true);
+                            }}
                             title="View purchase details"
+                            className="text-purple-600 hover:text-purple-800 hover:bg-purple-50"
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          {/* <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDownloadReceipt(purchase)}
-                            title="Download receipt"
-                          >
-                            <Download className="w-4 h-4" />
-                          </Button> */}
                         </div>
                       </td>
                     </tr>
@@ -485,6 +484,177 @@ Received By      : Student
           )}
         </CardContent>
       </Card>
+
+      {/* ─────────────────────────────────────────────────────────────
+          PURCHASE DETAILS INVOICE MODAL (Client Spec Point 9)
+         ───────────────────────────────────────────────────────────── */}
+      {showDetailsModal && selectedPurchase && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowDetailsModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 p-5 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center border border-white/20">
+                  <Receipt className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg leading-tight">Purchase Details</h3>
+                  <p className="text-xs text-purple-200 font-mono mt-0.5">
+                    Order ID: {selectedPurchase.orderId || selectedPurchase._id?.slice(-8) || 'N/A'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDetailsModal(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              {/* Payment Summary Banner */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-medium text-slate-500 block">Total Amount Paid</span>
+                  <span className="text-2xl font-bold text-slate-900 block mt-0.5">
+                    {formatCurrency(selectedPurchase.amount || 0)}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-medium text-slate-500 block">Payment Status</span>
+                  <div className="mt-1">
+                    {getStatusBadge(selectedPurchase)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Student Details Card */}
+              <div className="p-3.5 rounded-xl border border-slate-200/70 space-y-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-purple-600" /> Student Information
+                </span>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="text-slate-500 block">Student Name</span>
+                    <strong className="text-slate-800">{selectedPurchase.student?.name || 'N/A'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Email Address</span>
+                    <strong className="text-slate-800 font-mono truncate block" title={selectedPurchase.student?.email}>
+                      {selectedPurchase.student?.email || 'N/A'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Phone</span>
+                    <strong className="text-slate-800">{selectedPurchase.student?.phone || 'N/A'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Roll No / ID</span>
+                    <strong className="text-slate-800 font-mono">
+                      {selectedPurchase.student?.rollNumber || selectedPurchase.student?._id?.slice(-6) || 'N/A'}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Exam Details Card */}
+              <div className="p-3.5 rounded-xl border border-slate-200/70 space-y-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <ShoppingCart className="w-3.5 h-3.5 text-indigo-600" /> Exam Information
+                </span>
+                <div className="space-y-1 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Exam Title:</span>
+                    <strong className="text-slate-900 text-sm">{selectedPurchase.exam?.title || 'Unknown Exam'}</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Standard Exam Fee:</span>
+                    <span className="text-slate-700 font-semibold">{formatCurrency(selectedPurchase.exam?.fee || 0)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Transaction & Gateway IDs */}
+              <div className="p-3.5 rounded-xl border border-slate-200/70 space-y-2.5">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Transaction & Payment IDs
+                </span>
+                <div className="space-y-2 text-xs">
+                  {/* Payment ID */}
+                  <div className="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200/60">
+                    <div>
+                      <span className="text-[11px] text-slate-500 block">Payment ID</span>
+                      <code className="text-slate-800 font-bold">{selectedPurchase.paymentId || 'N/A'}</code>
+                    </div>
+                    {selectedPurchase.paymentId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(selectedPurchase.paymentId);
+                          setCopiedKey('paymentId');
+                          setTimeout(() => setCopiedKey(null), 2000);
+                        }}
+                        className="p-1 text-slate-400 hover:text-purple-600 rounded"
+                        title="Copy Payment ID"
+                      >
+                        {copiedKey === 'paymentId' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Order ID */}
+                  <div className="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200/60">
+                    <div>
+                      <span className="text-[11px] text-slate-500 block">Order ID</span>
+                      <code className="text-slate-800 font-bold">{selectedPurchase.orderId || 'N/A'}</code>
+                    </div>
+                    {selectedPurchase.orderId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(selectedPurchase.orderId);
+                          setCopiedKey('orderId');
+                          setTimeout(() => setCopiedKey(null), 2000);
+                        }}
+                        className="p-1 text-slate-400 hover:text-purple-600 rounded"
+                        title="Copy Order ID"
+                      >
+                        {copiedKey === 'orderId' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Date & Time */}
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <span className="text-slate-500">Transaction Date & Time:</span>
+                    <span className="text-slate-700 font-semibold">{formatDate(selectedPurchase.createdAt)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDetailsModal(false)}
+                className="text-xs font-semibold"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

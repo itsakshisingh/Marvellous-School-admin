@@ -41,28 +41,42 @@ export default function SubCategories() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [categoriesData, subCategoriesData] = await Promise.all([
+      const [categoriesRes, subCategoriesRes] = await Promise.allSettled([
         categoryAPI.getAllCategories(),
         subCategoryAPI.getAllSubCategories(),
       ]);
-      setCategories(categoriesData);
-      setSubCategories(subCategoriesData);
+
+      const categoriesRaw = categoriesRes.status === 'fulfilled' ? categoriesRes.value : [];
+      const subCategoriesRaw = subCategoriesRes.status === 'fulfilled' ? subCategoriesRes.value : [];
+
+      const normalizedCats = Array.isArray(categoriesRaw)
+        ? categoriesRaw
+        : (categoriesRaw?.categories || categoriesRaw?.data || []);
+      const normalizedSubs = Array.isArray(subCategoriesRaw)
+        ? subCategoriesRaw
+        : (subCategoriesRaw?.subCategories || subCategoriesRaw?.data || subCategoriesRaw?.subcategories || []);
+
+      setCategories(normalizedCats);
+      setSubCategories(normalizedSubs);
       
       // Fetch subjects for all subcategories
       const allSubjects = [];
-      for (const subCat of subCategoriesData) {
+      for (const subCat of normalizedSubs) {
+        if (!subCat || !subCat._id) continue;
         try {
-          const categoryId = subCat.category._id || subCat.category;
-          const subjects = await subjectAPI.getSubjectsByCategoryAndSub(categoryId, subCat._id);
-          allSubjects.push(...subjects.map(s => ({ ...s, subCategoryId: subCat._id })));
+          const categoryId = subCat.category?._id || subCat.category;
+          if (categoryId) {
+            const subjects = await subjectAPI.getSubjectsByCategoryAndSub(categoryId, subCat._id);
+            const subjectsList = Array.isArray(subjects) ? subjects : (subjects?.data || subjects?.subjects || []);
+            allSubjects.push(...subjectsList.map(s => ({ ...s, subCategoryId: subCat._id })));
+          }
         } catch (err) {
-          console.log(`No subjects for subcategory ${subCat._id}`);
+          // ignore individual subcategory subject load errors
         }
       }
       setSubjects(allSubjects);
     } catch (error) {
       console.error('Error fetching data:', error);
-      alert('Failed to load data');
     } finally {
       setLoading(false);
     }
@@ -225,11 +239,12 @@ export default function SubCategories() {
     return subjects.filter(sub => sub.subCategoryId === subCategoryId);
   };
 
+  const safeCategories = Array.isArray(categories) ? categories : [];
   const filteredCategories = searchQuery
-    ? categories.filter(cat =>
-        cat.name.toLowerCase().includes(searchQuery.toLowerCase())
+    ? safeCategories.filter(cat =>
+        cat?.name && cat.name.toLowerCase().includes(searchQuery.toLowerCase())
       )
-    : categories;
+    : safeCategories;
 
   if (loading) {
     return (

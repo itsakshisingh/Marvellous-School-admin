@@ -1,7 +1,12 @@
 import { useRef, useEffect } from 'react';
 import './RichTextEditor.css';
 
-export default function RichTextEditor({ value, onChange, placeholder, minHeight = '300px' }) {
+export default function RichTextEditor({
+  value,
+  onChange,
+  placeholder = 'Type your message here...',
+  minHeight = '240px',
+}) {
   const editorRef = useRef(null);
 
   useEffect(() => {
@@ -16,25 +21,21 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
     }
   };
 
-  const execCommand = (command, value = null) => {
-    document.execCommand(command, false, value);
+  const execCommand = (command, val = null) => {
     editorRef.current?.focus();
+    document.execCommand(command, false, val);
+    editorRef.current?.focus();
+    handleInput();
   };
 
   const insertList = (type) => {
     execCommand(type === 'ul' ? 'insertUnorderedList' : 'insertOrderedList');
   };
 
-  const changeColor = (type) => {
-    const color = prompt(`Enter ${type} color (e.g., #ff0000 or red):`);
-    if (color) {
-      execCommand(type === 'text' ? 'foreColor' : 'backColor', color);
-    }
-  };
-
   return (
     <div className="rich-text-editor">
       <div className="rte-toolbar">
+        {/* Basic Text Formatting */}
         <div className="rte-toolbar-group">
           <button
             type="button"
@@ -70,11 +71,12 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
           </button>
         </div>
 
+        {/* Headings */}
         <div className="rte-toolbar-group">
           <button
             type="button"
             onClick={() => execCommand('formatBlock', 'h1')}
-            className="rte-btn"
+            className="rte-btn text-xs font-bold"
             title="Heading 1"
           >
             H1
@@ -82,29 +84,22 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
           <button
             type="button"
             onClick={() => execCommand('formatBlock', 'h2')}
-            className="rte-btn"
-            title="Heading 2"
+            className="rte-btn text-xs font-bold"
+            title="Heading"
           >
             H2
           </button>
           <button
             type="button"
             onClick={() => execCommand('formatBlock', 'h3')}
-            className="rte-btn"
-            title="Heading 3"
+            className="rte-btn text-xs font-bold"
+            title="Subheading"
           >
             H3
           </button>
-          <button
-            type="button"
-            onClick={() => execCommand('formatBlock', 'p')}
-            className="rte-btn"
-            title="Paragraph"
-          >
-            P
-          </button>
         </div>
 
+        {/* Lists */}
         <div className="rte-toolbar-group">
           <button
             type="button"
@@ -124,6 +119,7 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
           </button>
         </div>
 
+        {/* Alignment */}
         <div className="rte-toolbar-group">
           <button
             type="button"
@@ -141,43 +137,17 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
           >
             ↔
           </button>
-          <button
-            type="button"
-            onClick={() => execCommand('justifyRight')}
-            className="rte-btn"
-            title="Align Right"
-          >
-            ➡
-          </button>
         </div>
 
-        <div className="rte-toolbar-group">
-          <button
-            type="button"
-            onClick={() => changeColor('text')}
-            className="rte-btn"
-            title="Text Color"
-          >
-            🎨 A
-          </button>
-          <button
-            type="button"
-            onClick={() => changeColor('background')}
-            className="rte-btn"
-            title="Background Color"
-          >
-            🎨 BG
-          </button>
-        </div>
-
+        {/* Clear */}
         <div className="rte-toolbar-group">
           <button
             type="button"
             onClick={() => execCommand('removeFormat')}
-            className="rte-btn"
+            className="rte-btn text-xs"
             title="Clear Formatting"
           >
-            🧹
+            Clear
           </button>
         </div>
       </div>

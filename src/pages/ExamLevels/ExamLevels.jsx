@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Search, Edit, Trash2, ListPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,23 @@ import * as examLevelAPI from '@/api/examLevel.api';
 import CreateLevelModal from '@/components/modals/CreateLevelModal';
 import EditLevelModal from '@/components/modals/EditLevelModal';
 import AssignQuestionsModal from '@/components/modals/AssignQuestionsModal';
+import { hasPermission } from '@/config/permissions';
 import './ExamLevels.css';
 
 export default function ExamLevels() {
+  const currentLoggedInRole = useMemo(() => {
+    try {
+      const uStr = localStorage.getItem('user');
+      if (uStr) {
+        const u = JSON.parse(uStr);
+        return (u.role || '').toLowerCase();
+      }
+    } catch (_) {}
+    return '';
+  }, []);
+
+  const canManageLevels = useMemo(() => hasPermission(currentLoggedInRole, 'VIEW_EXAM_LEVELS'), [currentLoggedInRole]);
+
   const [searchParams] = useSearchParams();
   const examIdFromUrl = searchParams.get('examId');
   
@@ -120,6 +134,20 @@ export default function ExamLevels() {
   );
 
   const selectedExam = exams.find((e) => e._id === selectedExamId);
+
+  if (!canManageLevels) {
+    return (
+      <div className="exam-levels-page">
+        <div className="p-8 text-center bg-white rounded-lg border border-gray-200 shadow-sm mt-6">
+          <div className="w-12 h-12 mx-auto mb-3 text-red-500 bg-red-100 rounded-full flex items-center justify-center font-bold text-xl">🔒</div>
+          <h2 className="text-xl font-bold text-gray-800 mb-2">Access Restricted</h2>
+          <p className="text-gray-600 max-w-md mx-auto">
+            Super Admin has disabled your permission to manage Exam Levels. Please contact your administrator if you need access.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="exam-levels-page">
@@ -263,7 +291,7 @@ export default function ExamLevels() {
                     )}
                   </div>
 
-                  <div className="level-actions">
+                  <div className="level-actions pt-3 border-t border-gray-100 flex items-center gap-2">
                     <Button
                       size="sm"
                       variant="outline"
@@ -271,30 +299,31 @@ export default function ExamLevels() {
                         setSelectedLevel(level);
                         setShowEditModal(true);
                       }}
+                      className="flex-1 text-xs"
                     >
-                      <Edit className="w-4 h-4" />
+                      <Edit className="w-3.5 h-3.5 mr-1" />
                       Edit
                     </Button>
 
                     <Button
                       size="sm"
-                      variant="outline"
                       onClick={() => {
                         setSelectedLevel(level);
                         setShowAssignModal(true);
                       }}
+                      className="flex-1 text-xs bg-purple-600 hover:bg-purple-700 text-white"
                     >
-                      <ListPlus className="w-4 h-4" />
+                      <ListPlus className="w-3.5 h-3.5 mr-1" />
                       Assign Questions
                     </Button>
 
                     <Button
                       size="sm"
-                      variant="destructive"
+                      variant="outline"
                       onClick={() => handleDeleteLevel(level._id)}
+                      className="text-xs text-rose-600 hover:bg-rose-50 border-rose-200"
                     >
-                      <Trash2 className="w-4 h-4" />
-                      Delete
+                      <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
 

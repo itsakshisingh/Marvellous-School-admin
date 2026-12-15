@@ -2,13 +2,17 @@ import api from '@/lib/api';
 
 export const parentsAPI = {
   // Get all parents (from users list filtered by role)
-  listParents: async () => {
+  listParents: async (params = {}) => {
     try {
-      const response = await api.get('/users/list');
-      const users = response.data;
-      // Filter users with role 'parent'
-      const parents = Array.isArray(users) ? users.filter(u => u.role === 'parent') : [];
-      return parents;
+      const response = await api.get('/users/list', { params });
+      const data = response.data;
+      if (Array.isArray(data)) {
+        return data.filter(u => u.role === 'parent');
+      }
+      if (data && Array.isArray(data.users)) {
+        return data.users;
+      }
+      return data || [];
     } catch (error) {
       console.error('Error fetching parents:', error);
       throw error;
